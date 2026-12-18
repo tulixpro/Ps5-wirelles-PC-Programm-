@@ -28,7 +28,7 @@ internal sealed class StartupDeviceDialog : Form
     public WorkspaceMode SelectedMode { get; private set; } = WorkspaceMode.Controller;
     public StartupDeviceDialog()
     {
-        Text = "Wireless Controller Hub · Workspace"; StartPosition = FormStartPosition.CenterScreen;
+        Text = "Controller Hub Community Edition v1.0.0 · Workspace"; StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
         ClientSize = new Size(620, 330); BackColor = Color.FromArgb(15, 19, 30); ForeColor = Color.White; Font = new Font("Segoe UI", 10);
         Controls.Add(new Label { Text = "WÄHLE DEINEN WORKSPACE", Location = new Point(28, 24), Size = new Size(560, 42), Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
@@ -96,7 +96,7 @@ internal sealed class MainForm : Form
     public MainForm(WorkspaceMode startupMode)
     {
         _startupMode = startupMode;
-        Text = "Wireless Controller Hub";
+        Text = "Controller Hub Community Edition v1.0.0";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(900, 720);
         Size = new Size(1120, 900);
@@ -105,8 +105,8 @@ internal sealed class MainForm : Form
         Font = new Font("Segoe UI", 9.5f);
 
         var header = new System.Windows.Forms.Panel { Dock = DockStyle.Top, Height = 108, Padding = new Padding(26, 17, 24, 10), BackColor = Color.FromArgb(21, 28, 43) };
-        header.Controls.Add(new Label { Text = "WIRELESS CONTROLLER HUB", Dock = DockStyle.Top, Height = 42, Font = new Font("Segoe UI", 21, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
-        header.Controls.Add(new Label { Text = "PS5 DUALSENSE  /  PS4 DUALSHOCK  /  XBOX  ·  BLUETOOTH  ·  WINDOWS 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
+        header.Controls.Add(new Label { Text = "CONTROLLER HUB COMMUNITY EDITION", Dock = DockStyle.Top, Height = 42, Font = new Font("Segoe UI", 21, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
+        header.Controls.Add(new Label { Text = "VERSION 1.0.0  ·  DUALSENSE / DUALSHOCK / XBOX  ·  BLUETOOTH  ·  WINDOWS 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
 
         var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7), DrawMode = TabDrawMode.OwnerDrawFixed, ItemSize = new Size(148, 36), SizeMode = TabSizeMode.Fixed, BackColor = BackColor };
         tabs.DrawItem += (_, e) =>
