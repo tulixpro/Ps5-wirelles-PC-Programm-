@@ -661,7 +661,7 @@ internal sealed class MainForm : Form
             {
                 case 0:
                     details.Text = "DUALSENSE / EDGE\nSony bestätigt: DualSense und DualSense Edge lassen sich am Windows-PC mit der offiziellen PlayStation Accessories-App aktualisieren. Auf der Sony-Supportseite findest du den offiziellen Download. Verbinde den Controller nach Möglichkeit per USB und folge den Anweisungen der App. Die App zeigt selbst an, ob ein Update verfügbar ist; diese Drittanbieter-App liest keine Sony-Firmwareversion aus.";
-                    target = "https://www.playstation.com/de-de/support/hardware/accessories/";
+                    target = "https://controller.dl.playstation.net/controller/lang/de/fwupdater.html";
                     break;
                 case 1:
                     details.Text = "DUALSHOCK 4\nSony führt den DualShock 4 nicht in der offiziellen Windows-PlayStation-Accessories-App als unterstütztes Firmware-Update-Modell auf. Diese App bietet daher keinen PC-Flash-Vorgang dafür an. Verwende nur offizielle PlayStation-Hilfe und keine zufälligen Firmware-Dateien.";
@@ -673,7 +673,7 @@ internal sealed class MainForm : Form
                     break;
                 case 3:
                     details.Text = "NINTENDO SWITCH PRO CONTROLLER\nDas Controller-Update wird über die Nintendo Switch-Konsole durchgeführt, nicht über einen Windows-PC. Auf der Konsole: Systemeinstellungen → Controller und Sensoren → Controller aktualisieren. Verbinde den Controller mit der Konsole und folge den Bildschirmanweisungen.";
-                    target = "https://support.nintendo.com/de-de/";
+                    target = "https://www.nintendo.com/de-de/Support/Fehlersuche/Aktualisieren-der-Controller-Firmware-auf-Nintendo-Switch-1294569.html";
                     break;
                 default:
                     details.Text = "UNBEKANNTES MODELL\nBitte prüfe zuerst Hersteller und genaue Modellbezeichnung auf der Rückseite oder in Windows. Installiere keine Firmware, die nicht ausdrücklich für genau dieses Modell vorgesehen ist.";
