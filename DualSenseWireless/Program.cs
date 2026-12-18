@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows.Forms;
 using Panel = System.Windows.Forms.Panel;
 using Windows.Devices.Enumeration;
+using Windows.Devices.Power;
 
 namespace DualSenseWireless;
 
@@ -50,6 +51,7 @@ internal sealed class MainForm : Form
 {
     private readonly Label _status = new();
     private readonly Label _summary = new();
+    private readonly Label _batteryStatus = new() { AutoSize = true, ForeColor = Color.FromArgb(190, 200, 218), MaximumSize = new Size(950, 0), Padding = new Padding(0, 5, 0, 8) };
     private readonly ListView _devices = new();
     private readonly ListView _bluetoothDevices = new();
     private readonly Button _refresh = new();
@@ -171,6 +173,8 @@ internal sealed class MainForm : Form
         _summary.Dock = DockStyle.Top;
         _summary.Height = 42;
         _summary.ForeColor = Color.FromArgb(190, 200, 218);
+        _batteryStatus.Text = "Controller-Akku: wird geprüft …";
+        _batteryStatus.Dock = DockStyle.Top;
 
         var bluetoothTitle = SectionLabel("BLUETOOTH-SCAN  /  KOPPLUNGSBEREITE GERÄTE");
         bluetoothTitle.Dock = DockStyle.Top;
@@ -213,6 +217,7 @@ internal sealed class MainForm : Form
         page.Controls.Add(_bluetoothDevices);
         page.Controls.Add(bluetoothTitle);
         page.Controls.Add(_summary);
+        page.Controls.Add(_batteryStatus);
         page.Controls.Add(_scanProgress);
         page.Controls.Add(_status);
         page.Controls.Add(actions);
@@ -1025,6 +1030,7 @@ internal sealed class MainForm : Form
                 _devices.Items.Add(row);
             }
             _devices.EndUpdate();
+            await RefreshControllerBatteryAsync();
             _status.Text = found.Count > 0 ? $"{found.Count} passendes Gerät von Windows erkannt" : "Noch kein Controller erkannt";
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
@@ -1053,6 +1059,46 @@ internal sealed class MainForm : Form
             result.Add(new ControllerInfo(name, ClassifyController(name, id), bluetooth ? "Bluetooth" : "Windows / USB / anderes", id));
         }
         return result.OrderBy(x => x.Name).ToList();
+    }
+
+    private async Task RefreshControllerBatteryAsync()
+    {
+        _batteryStatus.Text = "Controller-Akku: Windows-Batterie-Schnittstellen werden abgefragt …";
+        try
+        {
+            var endpoints = await DeviceInformation.FindAllAsync(Battery.GetDeviceSelector());
+            var readings = new List<string>();
+            foreach (var endpoint in endpoints)
+            {
+                if (!LooksLikeController(endpoint.Name ?? string.Empty, endpoint.Id ?? string.Empty))
+                    continue;
+
+                var battery = await Battery.FromIdAsync(endpoint.Id);
+                var report = battery?.GetReport();
+                var remaining = report?.RemainingCapacityInMilliwattHours;
+                var full = report?.FullChargeCapacityInMilliwattHours;
+                if (remaining.HasValue && full.HasValue && full.Value > 0)
+                {
+                    var percent = Math.Clamp((int)Math.Round(remaining.Value * 100.0 / full.Value), 0, 100);
+                    readings.Add($"{endpoint.Name}: {percent}%");
+                }
+                else
+                {
+                    readings.Add($"{endpoint.Name}: Akku erkannt, Prozentwert nicht verfügbar");
+                }
+            }
+
+            _batteryStatus.Text = readings.Count > 0
+                ? "Controller-Akku (Windows-Gerätebericht): " + string.Join("  ·  ", readings)
+                : "Controller-Akku: Windows meldet für dieses Gerät keinen auslesbaren Akkuwert. Es wird kein Wert geschätzt.";
+            _batteryStatus.ForeColor = readings.Any(x => x.Contains("%", StringComparison.Ordinal))
+                ? Color.LightGreen : Color.Khaki;
+        }
+        catch (Exception ex)
+        {
+            _batteryStatus.Text = "Controller-Akku: Abfrage durch Windows nicht verfügbar (" + ex.Message + ").";
+            _batteryStatus.ForeColor = Color.Khaki;
+        }
     }
 
     private static bool LooksLikeController(string name, string id)
