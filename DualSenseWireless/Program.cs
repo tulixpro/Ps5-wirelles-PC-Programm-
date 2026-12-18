@@ -125,8 +125,9 @@ internal sealed class MainForm : Form
         var studioTab = new TabPage("Controller Studio") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
         var creatorTab = new TabPage("3D Controller Creator") { BackColor = Color.FromArgb(10, 10, 12), ForeColor = Color.Gainsboro, Padding = new Padding(16) };
         var lightTab = new TabPage("3D & LED Studio") { BackColor = Color.FromArgb(10, 10, 12), ForeColor = Color.Gainsboro, Padding = new Padding(16) };
-        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab); tabs.TabPages.Add(creatorTab); tabs.TabPages.Add(lightTab);
-        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab); BuildControllerCreatorTab(creatorTab); Build3DAndLedTab(lightTab);
+        var firmwareAssistantTab = new TabPage("Firmware-Assistent") { BackColor = Color.FromArgb(10, 10, 12), ForeColor = Color.Gainsboro, Padding = new Padding(16) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(firmwareAssistantTab); tabs.TabPages.Add(studioTab); tabs.TabPages.Add(creatorTab); tabs.TabPages.Add(lightTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildFirmwareAssistantTab(firmwareAssistantTab); BuildControllerStudioTab(studioTab); BuildControllerCreatorTab(creatorTab); Build3DAndLedTab(lightTab);
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfiles(); LoadInputSettings();
@@ -612,6 +613,105 @@ internal sealed class MainForm : Form
         controls.Controls.Add(save); controls.Controls.Add(status);
         root.Controls.Add(stage); root.Controls.Add(controls); root.Controls.Add(info); root.Controls.Add(title);
         page.Controls.Add(root);
+    }
+
+    private void BuildFirmwareAssistantTab(TabPage page)
+    {
+        var root = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(8, 8, 10), AutoScroll = true, Padding = new Padding(8) };
+        var heading = new Label
+        {
+            Dock = DockStyle.Top, Height = 54, ForeColor = Color.White,
+            Font = new Font("Segoe UI", 17, FontStyle.Bold),
+            Text = "SICHERER FIRMWARE-UPDATE-ASSISTENT"
+        };
+        var intro = new Label
+        {
+            Dock = DockStyle.Top, Height = 66, ForeColor = Color.FromArgb(190, 200, 218),
+            Text = "Wähle dein Controller-Modell. Die App öffnet den offiziellen Update-Weg des Herstellers und erklärt dir, was zu tun ist. Sie lädt keine fremde Firmware und schreibt nicht selbst in den Controller."
+        };
+        var content = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
+            AutoScroll = true, BackColor = Color.FromArgb(8, 8, 10), Padding = new Padding(4)
+        };
+        var modelLabel = SectionLabel("CONTROLLER-MODELL");
+        var model = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList, Width = 390, BackColor = Color.FromArgb(25, 25, 29),
+            ForeColor = Color.White, Font = new Font("Segoe UI", 10)
+        };
+        model.Items.AddRange(new object[] { "PS5 DualSense / DualSense Edge", "PS4 DualShock 4", "Xbox Wireless Controller", "Nintendo Switch Pro Controller", "Anderes / nicht sicher" });
+        model.SelectedIndex = 0;
+        var details = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = Color.FromArgb(210, 215, 225),
+            Padding = new Padding(0, 10, 0, 10)
+        };
+        var open = MakeButton("Offiziellen Update-Weg öffnen", 280);
+        var scan = MakeButton("Windows-Controllerliste prüfen", 280);
+        var scanResult = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = Color.Khaki,
+            Text = "Noch keine Geräteprüfung ausgeführt."
+        };
+        string target = "https://controller.dl.playstation.net/controller/lang/de/fwupdater.html";
+        void UpdateDetails()
+        {
+            switch (model.SelectedIndex)
+            {
+                case 0:
+                    details.Text = "DUALSENSE / EDGE\nUnter Windows: Controller möglichst per USB-Kabel verbinden und die offizielle PlayStation-Accessories-App verwenden. Dort wird die Firmware-Version angezeigt und ein Update angeboten, wenn eines verfügbar ist. Während des Updates PC eingeschaltet lassen und das Kabel nicht trennen.";
+                    target = "https://controller.dl.playstation.net/controller/lang/de/fwupdater.html";
+                    break;
+                case 1:
+                    details.Text = "DUALSHOCK 4\nSony führt den DualShock 4 nicht in der offiziellen Windows-PlayStation-Accessories-App als unterstütztes Firmware-Update-Modell auf. Diese App bietet daher keinen PC-Flash-Vorgang dafür an. Verwende nur offizielle PlayStation-Hilfe und keine zufälligen Firmware-Dateien.";
+                    target = "https://www.playstation.com/de-de/support/hardware/";
+                    break;
+                case 2:
+                    details.Text = "XBOX WIRELESS CONTROLLER\nVerwende die offizielle Xbox Accessories-App aus dem Microsoft Store. Verbinde den Controller nach Möglichkeit per USB und prüfe dort, ob ein Firmware-Update angeboten wird. Folge den Anweisungen der App; trenne das Kabel während eines laufenden Updates nicht.";
+                    target = "ms-windows-store://pdp/?ProductId=9NBLGGH30XJ3";
+                    break;
+                case 3:
+                    details.Text = "NINTENDO SWITCH PRO CONTROLLER\nDas Controller-Update wird über die Nintendo Switch-Konsole durchgeführt, nicht über einen Windows-PC. Auf der Konsole: Systemeinstellungen → Controller und Sensoren → Controller aktualisieren. Verbinde den Controller mit der Konsole und folge den Bildschirmanweisungen.";
+                    target = "https://support.nintendo.com/de-de/";
+                    break;
+                default:
+                    details.Text = "UNBEKANNTES MODELL\nBitte prüfe zuerst Hersteller und genaue Modellbezeichnung auf der Rückseite oder in Windows. Installiere keine Firmware, die nicht ausdrücklich für genau dieses Modell vorgesehen ist.";
+                    target = "https://support.microsoft.com/de-de";
+                    break;
+            }
+        }
+        model.SelectedIndexChanged += (_, _) => UpdateDetails();
+        open.Click += (_, _) => OpenTarget(target);
+        scan.Click += async (_, _) =>
+        {
+            await ScanDevicesAsync();
+            var found = _devices.Items.Cast<ListViewItem>()
+                .Where(item => item.SubItems.Count > 1)
+                .Select(item => item.Text + " (" + item.SubItems[1].Text + ")")
+                .ToArray();
+            scanResult.Text = found.Length > 0
+                ? "Windows-Geräteübersicht: " + string.Join(" · ", found) + "\nHinweis: Die Geräteerkennung bestätigt nicht, dass eine bestimmte Firmware-Version verfügbar ist."
+                : "Windows meldet aktuell keinen erkannten Controller. Verbinde ihn per USB/Bluetooth und aktualisiere die Geräteliste.";
+            scanResult.ForeColor = found.Length > 0 ? Color.LightGreen : Color.Khaki;
+        };
+        content.Controls.Add(modelLabel);
+        content.Controls.Add(model);
+        content.Controls.Add(details);
+        content.Controls.Add(open);
+        content.Controls.Add(scan);
+        content.Controls.Add(scanResult);
+        content.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = Color.Khaki,
+            Padding = new Padding(0, 14, 0, 0),
+            Text = "WICHTIG: Firmware ist modell- und hardwareabhängig. Ein falsches Paket kann den Controller beschädigen. Der Assistent führt selbst keinen Flash-Vorgang aus und zeigt keine erfundenen Versionsnummern an."
+        });
+        root.Controls.Add(content);
+        root.Controls.Add(intro);
+        root.Controls.Add(heading);
+        page.Controls.Add(root);
+        UpdateDetails();
     }
 
     private void BuildFirmwareLabTab(TabPage page)
