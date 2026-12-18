@@ -180,6 +180,7 @@ internal sealed class MainForm : Form
         _devices.Dock = DockStyle.Fill;
         ConfigureList(_devices);
         _devices.Columns.Add("Controller / Gerät", 280);
+        _devices.Columns.Add("Familie", 130);
         _devices.Columns.Add("Verbindung", 150);
         _devices.Columns.Add("Geräte-ID", 390);
 
@@ -432,6 +433,7 @@ internal sealed class MainForm : Form
             foreach (var item in found)
             {
                 var row = new ListViewItem(item.Name);
+                row.SubItems.Add(item.Family);
                 row.SubItems.Add(item.Connection);
                 row.SubItems.Add(item.Id);
                 _devices.Items.Add(row);
@@ -462,7 +464,7 @@ internal sealed class MainForm : Form
             var id = Convert.ToString(device["PNPDeviceID"]) ?? "";
             if (!LooksLikeController(name, id)) continue;
             var bluetooth = id.Contains("BTH", StringComparison.OrdinalIgnoreCase) || id.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase);
-            result.Add(new ControllerInfo(name, bluetooth ? "Bluetooth" : "Windows / USB / anderes", id));
+            result.Add(new ControllerInfo(name, ClassifyController(name, id), bluetooth ? "Bluetooth" : "Windows / USB / anderes", id));
         }
         return result.OrderBy(x => x.Name).ToList();
     }
@@ -470,8 +472,24 @@ internal sealed class MainForm : Form
     private static bool LooksLikeController(string name, string id)
     {
         var value = name + " " + id;
-        string[] terms = { "gamepad", "game controller", "wireless controller", "dualsense", "dualshock", "xbox", "xinput", "8bitdo", "pro controller", "steam controller", "joy-con", "joystick" };
-        return terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
+        string[] terms = { "gamepad", "game controller", "wireless controller", "dualsense", "dualshock", "xbox", "xinput", "8bitdo", "pro controller", "steam controller", "joy-con", "joystick", "hid-compliant game controller", "hid-compliant game" };
+        return terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase))
+            || value.Contains("VID_054C", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("VID_045E", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ClassifyController(string name, string id)
+    {
+        var value = name + " " + id;
+        if (value.Contains("DualSense", StringComparison.OrdinalIgnoreCase) || value.Contains("VID_054C&PID_0CE6", StringComparison.OrdinalIgnoreCase))
+            return "PS5 DualSense";
+        if (value.Contains("DualShock", StringComparison.OrdinalIgnoreCase) || value.Contains("VID_054C&PID_05C4", StringComparison.OrdinalIgnoreCase) || value.Contains("VID_054C&PID_09CC", StringComparison.OrdinalIgnoreCase))
+            return "PS4 DualShock";
+        if (value.Contains("Xbox", StringComparison.OrdinalIgnoreCase) || value.Contains("XInput", StringComparison.OrdinalIgnoreCase) || value.Contains("VID_045E", StringComparison.OrdinalIgnoreCase))
+            return "Xbox";
+        if (value.Contains("8BitDo", StringComparison.OrdinalIgnoreCase)) return "8BitDo";
+        if (value.Contains("Switch", StringComparison.OrdinalIgnoreCase) || value.Contains("Joy-Con", StringComparison.OrdinalIgnoreCase)) return "Nintendo";
+        return "HID / Gamepad";
     }
 
     private void ApplySelectedProfile()
@@ -590,7 +608,7 @@ internal sealed class MainForm : Form
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private sealed record ControllerInfo(string Name, string Connection, string Id);
+    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
         string MapA, string MapB, string MapX, string MapY);
 }
