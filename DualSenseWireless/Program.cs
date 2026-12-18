@@ -424,7 +424,9 @@ internal sealed class MainForm : Form
             status.Text = "Standardwerte wiederhergestellt – noch nicht gespeichert.";
             status.ForeColor = Color.FromArgb(190, 200, 218);
         };
-        footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);\n        var energyPanel = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 76, FlowDirection = FlowDirection.TopDown, WrapContents = false };\n        energyPanel.Controls.Add(energySave); energyPanel.Controls.Add(energyHint);
+        footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);
+        var energyPanel = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 76, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        energyPanel.Controls.Add(energySave); energyPanel.Controls.Add(energyHint);
         root.Controls.Add(sections); root.Controls.Add(footer); root.Controls.Add(energyPanel); root.Controls.Add(intro);
         page.Controls.Add(root);
     }
