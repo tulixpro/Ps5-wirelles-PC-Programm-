@@ -10,6 +10,23 @@ namespace DualSenseWireless;
 /// </summary>
 internal static class BluetoothPairingService
 {
+    public static async Task<(bool Available, string Message)> GetAdapterStatusAsync()
+    {
+        try
+        {
+            var adapter = await BluetoothAdapter.GetDefaultAsync();
+            if (adapter is null)
+                return (false, "Windows meldet keinen Bluetooth-Adapter. Prüfe, ob dein PC Bluetooth-Hardware besitzt und der Adapter aktiviert ist.");
+            if (!adapter.IsClassicSupported && !adapter.IsLowEnergySupported)
+                return (false, "Der erkannte Bluetooth-Adapter unterstützt weder Bluetooth Classic noch Bluetooth LE.");
+            return (true, "Bluetooth-Adapter erkannt. Aktive Gerätesuche wird gestartet.");
+        }
+        catch (Exception ex)
+        {
+            return (false, "Bluetooth-Adapter konnte nicht abgefragt werden: " + ex.Message);
+        }
+    }
+
     public static async Task<IReadOnlyList<DeviceInformation>> FindUnpairedDevicesAsync()
     {
         var found = new ConcurrentDictionary<string, DeviceInformation>(StringComparer.OrdinalIgnoreCase);
@@ -29,6 +46,14 @@ internal static class BluetoothPairingService
                 {
                     if (!string.IsNullOrWhiteSpace(device.Id))
                         found[device.Id] = device;
+                };
+                watcher.Updated += (_, update) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(update.Id) && found.TryGetValue(update.Id, out var existing))
+                    {
+                        // Refresh pairing metadata when Windows reports a device update.
+                        _ = RefreshDeviceAsync(update.Id, found);
+                    }
                 };
                 watchers.Add(watcher);
             }
@@ -57,6 +82,16 @@ internal static class BluetoothPairingService
             .Where(device => device.Pairing.CanPair)
             .OrderBy(device => device.Name)
             .ToList();
+    }
+
+    private static async Task RefreshDeviceAsync(string id, ConcurrentDictionary<string, DeviceInformation> found)
+    {
+        try
+        {
+            var refreshed = await DeviceInformation.CreateFromIdAsync(id, new[] { "System.Devices.Aep.IsPaired", "System.Devices.Aep.CanPair" }, DeviceInformationKind.AssociationEndpoint);
+            if (refreshed is not null) found[id] = refreshed;
+        }
+        catch { /* Device may disappear while scanning. */ }
     }
 
     public static async Task<DevicePairingResult> PairAsync(DeviceInformation device)
