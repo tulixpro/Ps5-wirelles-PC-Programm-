@@ -1173,6 +1173,21 @@ internal sealed class MainForm : Form
         UpdateTuningPreview();
     }
 
+    private static bool IsValidProfile(ControllerProfile? profile)
+    {
+        if (profile is null || string.IsNullOrWhiteSpace(profile.Name))
+            return false;
+
+        return profile.Curve is "Linear" or "Sanft" or "Direkt"
+            && IsValidMapping(profile.MapA)
+            && IsValidMapping(profile.MapB)
+            && IsValidMapping(profile.MapX)
+            && IsValidMapping(profile.MapY);
+    }
+
+    private static bool IsValidMapping(string? mapping) =>
+        mapping is "A" or "B" or "X" or "Y" or "LB" or "RB" or "LS" or "RS";
+
     private static void SelectMapping(ComboBox combo, string value)
     {
         var index = combo.Items.IndexOf(value);
@@ -1221,8 +1236,8 @@ internal sealed class MainForm : Form
         try
         {
             var imported = JsonSerializer.Deserialize<ControllerProfile>(File.ReadAllText(dialog.FileName));
-            if (imported is null || string.IsNullOrWhiteSpace(imported.Name) || string.IsNullOrWhiteSpace(imported.Curve))
-                throw new InvalidDataException("Die Datei enthält kein gültiges Controller-Profil.");
+            if (!IsValidProfile(imported))
+                throw new InvalidDataException("Das Profil enthält eine ungültige Stick-Kurve oder Tastenbelegung.");
             var safeName = imported.Name.Trim();
             var profile = imported with
             {
@@ -1279,7 +1294,17 @@ internal sealed class MainForm : Form
             {
                 var loaded = JsonSerializer.Deserialize<Dictionary<string, ControllerProfile>>(File.ReadAllText(ProfilePath));
                 if (loaded is not null)
-                    foreach (var entry in loaded) _profiles[entry.Key] = entry.Value;
+                {
+                    foreach (var entry in loaded)
+                    {
+                        // Ignore malformed or outdated entries instead of silently applying
+                        // unknown curves and button mappings to the active controls.
+                        if (string.IsNullOrWhiteSpace(entry.Key) || !IsValidProfile(entry.Value))
+                            continue;
+
+                        _profiles[entry.Key] = entry.Value! with { Name = entry.Key };
+                    }
+                }
             }
         }
         catch { /* Invalid profile data must not prevent startup. */ }
