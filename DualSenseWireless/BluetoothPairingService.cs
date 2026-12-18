@@ -47,9 +47,9 @@ internal static class BluetoothPairingService
                     if (!string.IsNullOrWhiteSpace(device.Id))
                         found[device.Id] = device;
                 };
-                watcher.Updated += (_, update) =>
+                watcher.Updated += (sender, update) =>
                 {
-                    if (!string.IsNullOrWhiteSpace(update.Id) && found.TryGetValue(update.Id, out var existing))
+                    if (!string.IsNullOrWhiteSpace(update.Id) && found.ContainsKey(update.Id))
                     {
                         // Refresh pairing metadata when Windows reports a device update.
                         _ = RefreshDeviceAsync(update.Id, found);
