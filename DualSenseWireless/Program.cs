@@ -76,6 +76,8 @@ internal sealed class MainForm : Form
     private readonly Label _inputSettingsStatus = new();
     private WorkspaceMode _startupMode;
     private System.Windows.Forms.Timer? _fadeTimer;
+    private System.Windows.Forms.Timer? _scanPulseTimer;
+    private readonly ProgressBar _scanProgress = new() { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 28, Height = 7, Dock = DockStyle.Top, Visible = false, ForeColor = Color.FromArgb(86, 155, 255) };
     private string InputSettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "input-settings.json");
 
     private string ProfilePath => Path.Combine(
@@ -164,6 +166,7 @@ internal sealed class MainForm : Form
         _bluetoothDevices.Columns.Add("Gerät", 260);
         _bluetoothDevices.Columns.Add("Status", 150);
         _bluetoothDevices.Columns.Add("Windows-Geräte-ID", 480);
+        _bluetoothDevices.DoubleClick += async (_, _) => await PairSelectedDeviceAsync();
 
         var pairingActions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, WrapContents = false, Padding = new Padding(0, 5, 0, 0) };
         _pairSelected.Text = "Ausgewähltes Gerät koppeln";
@@ -194,6 +197,7 @@ internal sealed class MainForm : Form
         page.Controls.Add(_bluetoothDevices);
         page.Controls.Add(bluetoothTitle);
         page.Controls.Add(_summary);
+        page.Controls.Add(_scanProgress);
         page.Controls.Add(_status);
         page.Controls.Add(actions);
     }
@@ -329,10 +333,21 @@ internal sealed class MainForm : Form
     {
         _scanBluetooth.Enabled = false;
         _pairSelected.Enabled = false;
-        _status.Text = "Bluetooth scannt 12 Sekunden aktiv nach Geräten …";
+        _scanProgress.Visible = true;
+        _scanBluetooth.Text = "Suche läuft …";
+        _status.Text = "Bluetooth scannt aktiv nach Geräten …";
         _status.ForeColor = Color.Khaki;
         try
         {
+            var adapterInfo = await BluetoothPairingService.GetAdapterStatusAsync();
+            if (!adapterInfo.Available)
+            {
+                _status.Text = "Kein Bluetooth-Adapter verfügbar";
+                _status.ForeColor = Color.Orange;
+                _summary.Text = adapterInfo.Message;
+                _bluetoothDevices.Items.Clear();
+                return;
+            }
             var found = await BluetoothPairingService.FindUnpairedDevicesAsync();
             _bluetoothDevices.BeginUpdate();
             _bluetoothDevices.Items.Clear();
@@ -357,7 +372,13 @@ internal sealed class MainForm : Form
             _status.ForeColor = Color.Orange;
             _summary.Text = ex.Message + " Prüfe, ob Bluetooth am PC eingeschaltet ist und der Controller blinkt. Windows-Bluetooth-Einstellungen sind nur eine optionale Diagnose.";
         }
-        finally { _scanBluetooth.Enabled = true; _pairSelected.Enabled = true; }
+        finally
+        {
+            _scanProgress.Visible = false;
+            _scanBluetooth.Text = "12-Sekunden-Bluetooth-Scan";
+            _scanBluetooth.Enabled = true;
+            _pairSelected.Enabled = true;
+        }
     }
 
     private async Task PairSelectedDeviceAsync()
