@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Text.Json;
 using System.Windows.Forms;
+using Panel = System.Windows.Forms.Panel;
 using Windows.Devices.Enumeration;
 
 namespace DualSenseWireless;
@@ -353,6 +354,31 @@ internal sealed class MainForm : Form
             ("stick-response", "Stick-Reaktionskurve · Profilwert", 0, 100, 50, 10),
             ("button-repeat", "Wiederholrate · Profilwert", 1, 20, 5, 1));
 
+        var energySave = new CheckBox
+        {
+            Text = "Energiespar-Profil aktivieren (lokales Profil)",
+            AutoSize = true, ForeColor = Color.LightGreen, Padding = new Padding(4, 8, 4, 4),
+            Checked = false
+        };
+        var energyHint = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(850, 0),
+            ForeColor = Color.FromArgb(170, 185, 205),
+            Text = "Reduziert in diesem lokalen Profil die empfohlenen Vibrations- und Bewegungswerte. Eine echte Änderung des Controller-Stromverbrauchs ist nur möglich, wenn das jeweilige Gerät eine unterstützte Steuerungsschnittstelle bereitstellt."
+        };
+        energySave.CheckedChanged += (_, _) =>
+        {
+            if (energySave.Checked)
+            {
+                foreach (var key in new[] { "vibration-left", "vibration-right" })
+                    if (controls.TryGetValue(key, out var bar)) bar.Value = Math.Min(bar.Value, 30);
+                if (controls.TryGetValue("vibration-trigger", out var triggerBar)) triggerBar.Value = 0;
+                if (controls.TryGetValue("gyro-sensitivity", out var gyroBar)) gyroBar.Value = 0;
+            }
+            status.Text = energySave.Checked
+                ? "Energiespar-Profil ausgewählt – bitte speichern."
+                : "Energiespar-Profil ausgeschaltet – bitte speichern.";
+        };
         var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
         var save = MakeButton("Studio-Profil speichern", 210);
         var reset = MakeButton("Studio zurücksetzen", 190);
@@ -398,8 +424,8 @@ internal sealed class MainForm : Form
             status.Text = "Standardwerte wiederhergestellt – noch nicht gespeichert.";
             status.ForeColor = Color.FromArgb(190, 200, 218);
         };
-        footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);
-        root.Controls.Add(sections); root.Controls.Add(footer); root.Controls.Add(intro);
+        footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);\n        var energyPanel = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 76, FlowDirection = FlowDirection.TopDown, WrapContents = false };\n        energyPanel.Controls.Add(energySave); energyPanel.Controls.Add(energyHint);
+        root.Controls.Add(sections); root.Controls.Add(footer); root.Controls.Add(energyPanel); root.Controls.Add(intro);
         page.Controls.Add(root);
     }
 
