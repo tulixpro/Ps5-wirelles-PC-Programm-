@@ -118,3 +118,15 @@ Die Architektur und Sicherheitsphasen sind unter [firmware/xbox-firmware-lab.md]
 Der Controller-Bereich bietet zusätzliche lokale Profilregler für linke/rechte Trigger-Deadzone, Stick-Maximalbereich und Eingabe-Glättung. Diese Werte werden zusammen mit dem ausgewählten Profil auf dem PC gespeichert und in das Offline-Testpaket des Xbox Firmware Lab aufgenommen. Sie werden noch nicht auf einen Xbox-Originalcontroller geschrieben und wirken nicht automatisch in Spielen.
 
 Der Xbox Firmware Lab zeigt nach der Windows-Geräteprüfung außerdem den Status zur Akkuabfrage. In dieser Version wird **kein Akku-Prozentwert erfunden**: Die bestehende Windows-Geräteinventarisierung liefert nicht zuverlässig den Akkustand eines Xbox-Controllers. Ein späterer Akku-Leser muss ein vom konkreten Modell und Verbindungstyp unterstütztes Windows-/HID-/GATT-Batterieinterface verwenden und „nicht verfügbar“ melden, wenn Windows keinen Wert liefert. Der Akku des PCs darf dabei niemals als Controller-Akku ausgegeben werden.
+
+
+## Controller Studio
+
+Der neue Tab **Controller Studio** bietet lokale, getrennte Profilbereiche für:
+
+- **Sticks:** linke/rechte Deadzone, Maximalbereich und Glättung.
+- **Trigger:** linke/rechte Deadzone und Empfindlichkeit.
+- **Vibration:** getrennte Profilwerte für links/rechts und Trigger-Effekte.
+- **Weitere:** Platzhalter-Profilwerte für Bewegungssteuerung, Reaktionskurve und Tastenwiederholung.
+
+Die Werte werden in `%LOCALAPPDATA%\\WirelessControllerHub\\controller-studio.json` gespeichert. Sie sind derzeit Konfigurationsprofile und wirken nicht direkt auf Xbox-Originalhardware oder in Spielen. Insbesondere können Vibrations- und Bewegungsfunktionen nur dann tatsächlich gesteuert werden, wenn das konkrete Gerät und eine dokumentierte Schnittstelle diese Funktionen unterstützen.
