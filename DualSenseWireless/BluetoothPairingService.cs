@@ -11,11 +11,20 @@ internal static class BluetoothPairingService
 {
     public static async Task<IReadOnlyList<DeviceInformation>> FindUnpairedDevicesAsync()
     {
-        var selector = BluetoothDevice.GetDeviceSelectorFromPairingState(false);
-        var devices = await DeviceInformation.FindAllAsync(selector);
+        // DualSense can be exposed through the classic Bluetooth device stack;
+        // some controllers use the Bluetooth LE stack. Query both and merge by ID.
+        var classicSelector = BluetoothDevice.GetDeviceSelectorFromPairingState(false);
+        var leSelector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(false);
 
-        return devices
+        var classicTask = DeviceInformation.FindAllAsync(classicSelector).AsTask();
+        var leTask = DeviceInformation.FindAllAsync(leSelector).AsTask();
+        await Task.WhenAll(classicTask, leTask);
+
+        return classicTask.Result
+            .Concat(leTask.Result)
             .Where(device => device.Pairing.CanPair)
+            .GroupBy(device => device.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
             .OrderBy(device => device.Name)
             .ToList();
     }
