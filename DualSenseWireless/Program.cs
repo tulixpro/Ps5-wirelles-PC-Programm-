@@ -450,7 +450,7 @@ internal sealed class MainForm : Form
             using var brush = new LinearGradientBrush(r, ControlPaint.Light(baseColor, 0.28f), ControlPaint.Dark(baseColor, 0.25f), 55f);
             using var pen = new Pen(selectedPart == key ? Color.FromArgb(255, 204, 92) : Color.FromArgb(125, 160, 205), selectedPart == key ? 3f : 1.4f);
             if (round) { g.FillEllipse(brush, r); g.DrawEllipse(pen, r); }
-            else { g.FillRoundedRectangle(brush, r, 18); g.DrawRoundedRectangle(pen, r, 18); }
+            else { using var path = CreateRoundedRectangle(r, 18); g.FillPath(brush, path); g.DrawPath(pen, path); }
             using var font = new Font("Segoe UI", 8, FontStyle.Bold);
             var labelRect = new Rectangle(r.X - 12, r.Bottom + 2, r.Width + 24, 18);
             g.DrawString(key, font, Brushes.Gainsboro, labelRect, new StringFormat { Alignment = StringAlignment.Center });
@@ -911,6 +911,18 @@ internal sealed class MainForm : Form
         };
         var output = ControllerTuning.TransformAxis(input, _deadzone.Value / 100.0, _sensitivity.Value, curve, _aimPrecision.Value);
         _previewOutput.Text = $"Berechneter Ausgang: {output * 100:0.0}% (simulierter Eingang: {_previewInput.Value}%)";
+    }
+
+    private static GraphicsPath CreateRoundedRectangle(Rectangle bounds, int radius)
+    {
+        var path = new GraphicsPath();
+        var d = Math.Max(2, radius * 2);
+        path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+        path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+        path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+        path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
     }
 
     private static Label SectionLabel(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255), Margin = new Padding(0, 12, 0, 8) };
