@@ -1,11 +1,11 @@
 # Wireless Controller Hub for Windows
 
-A Windows desktop companion for discovering and pairing Bluetooth controllers through the native Windows Bluetooth stack, checking Windows controller detection, and saving controller preference profiles.
+A Windows desktop companion for native Bluetooth pairing, Windows controller detection, and local controller tuning profiles.
 
 ## Supported platform
 - Windows 10 version 2004 (build 19041) or later, and Windows 11
 - Built-in Bluetooth or a compatible USB Bluetooth adapter
-- .NET 8 Windows desktop runtime is included in the self-contained published build
+- Self-contained Windows x64 publish (no separate .NET runtime installation required)
 
 ## Bluetooth discovery and pairing
 1. Turn on Bluetooth in Windows.
@@ -15,21 +15,23 @@ A Windows desktop companion for discovering and pairing Bluetooth controllers th
 5. Windows handles any required confirmation and authentication UI.
 6. Select **Controller aktualisieren** to refresh the list of devices currently exposed by Windows.
 
-The app uses `Windows.Devices.Bluetooth.BluetoothDevice.GetDeviceSelectorFromPairingState(false)` and `Windows.Devices.Enumeration.DeviceInformation.Pairing.PairAsync()`. Windows remains responsible for Bluetooth authentication and the pairing ceremony. This is native Windows pairing, not a custom Bluetooth radio implementation. If the PC has no Bluetooth hardware, software alone cannot add Bluetooth capability; a compatible adapter is required.
+The app uses the Windows Bluetooth device selector and `DeviceInformation.Pairing.PairAsync()`. Windows remains responsible for Bluetooth authentication and the pairing ceremony. This is native Windows pairing, not a custom Bluetooth radio implementation. If the PC has no Bluetooth hardware, software alone cannot add Bluetooth capability; a compatible adapter is required.
 
-The discovery list currently focuses on nearby, not-yet-paired Bluetooth devices. A controller must be in pairing mode and visible to Windows to appear. Device discovery and pairing behavior can vary by controller and Bluetooth adapter.
+The discovery list focuses on nearby, not-yet-paired Bluetooth devices. A controller must be in pairing mode and visible to Windows to appear. Discovery and pairing behavior can vary by controller and Bluetooth adapter.
 
-## Controller profiles
-The **Personalisieren** tab currently lets you create and save local preference profiles containing:
-- Stick sensitivity preference
-- Stick deadzone preference
-- Vibration preference
-- Response curve preference (linear, soft, direct)
-- Profile name/preset
+## Controller tuning profiles
+The **Personalisieren** tab currently provides:
+- Sensitivity from 1 to 10
+- Stick deadzone from 0% to 30%
+- Linear, soft, and direct response curves
+- A simulated stick-input preview that calculates the transformed output
+- Profile presets (Standard, Präzision, Schnelle Reaktion, Custom)
+- Editable A/B/X/Y-to-button mapping preferences saved in each profile
+- A vibration preference value
 
-Profiles are saved under `%LOCALAPPDATA%\\WirelessControllerHub\\profile.json`.
+Profiles are saved under `%LOCALAPPDATA%\\WirelessControllerHub\\profiles.json`.
 
-**Current limitation:** these values are stored as preferences only. They do not yet modify the controller's raw input, vibration motor, firmware, or settings inside games. Applying them requires a supported controller-specific API or a compatible virtual-controller/input driver. Support varies by model; the app must not claim unsupported settings are applied.
+**Important current limitation:** the stick math and button mappings are saved and the axis transformation is demonstrated in a simulated preview. They are not yet injected into games or written to controller firmware. The preview is not a live controller signal. Vibration is currently only a saved preference. A separate supported input interception and virtual-controller output layer is required before these settings can affect games. No driver is silently installed.
 
 ## Device checks
 - Uses Windows Plug-and-Play information to recognize common controller families when Windows exposes a recognizable device name (DualSense, DualShock, Xbox, 8BitDo, Switch Pro and other HID/gamepad devices).
@@ -37,7 +39,7 @@ Profiles are saved under `%LOCALAPPDATA%\\WirelessControllerHub\\profile.json`.
 - Opens the Windows Game Controllers panel (`joy.cpl`) for testing.
 
 ## Compatibility limits
-This app does not guarantee every controller works with every game. It does not install drivers, emulate XInput, or remap live controller input. Some games need Steam Input or manufacturer software. Controller and Bluetooth adapter must support compatible Bluetooth profiles.
+This app does not guarantee every controller works with every game. It does not currently emulate XInput, remap live controller input, modify firmware, or control adaptive triggers / haptics. Some games need Steam Input or manufacturer software. Controller and Bluetooth adapter must support compatible Bluetooth profiles.
 
 ## Build
 Install the .NET 8 SDK and run in PowerShell:
@@ -47,9 +49,9 @@ dotnet publish .\\DualSenseWireless\\DualSenseWireless.csproj -c Release -r win-
 ```
 
 The executable is written to:
-`DualSenseWireless\\bin\\Release\\net8.0-windows10.0.19041.0\\win-x64\\publish\\DualSenseWireless.exe`
+`DualSenseWireless\\bin\\Release\\net8.0-windows10.0.26100.0\\win-x64\\publish\\DualSenseWireless.exe`
 
-GitHub Actions also builds a Windows x64 ZIP artifact on pushes. Open **Actions → Build Windows app → DualSenseWireless-Windows-x64** to download it after the workflow completes.
+GitHub Actions builds a Windows x64 ZIP artifact on pushes. Open **Actions → Build Windows app → DualSenseWireless-Windows-x64** to download it after a successful workflow run.
 
 ## Starting the PC with a controller
 A Bluetooth controller generally cannot power on a fully shut-down PC. Wake support depends on the motherboard, firmware, adapter and power state. Wake-on-LAN is a separate feature and is not equivalent to Bluetooth controller power-on.
