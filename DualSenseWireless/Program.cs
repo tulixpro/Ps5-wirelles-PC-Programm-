@@ -392,7 +392,8 @@ internal sealed class MainForm : Form
                 var loaded = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(path));
                 if (loaded is not null)
                     foreach (var entry in loaded)
-                        if (controls.TryGetValue(entry.Key, out var bar)) bar.Value = Math.Clamp(entry.Value, bar.Minimum, bar.Maximum);\n                        else if (entry.Key == "energy-saving-enabled") energySave.Checked = entry.Value == 1;
+                        if (controls.TryGetValue(entry.Key, out var bar)) bar.Value = Math.Clamp(entry.Value, bar.Minimum, bar.Maximum);
+                        else if (entry.Key == "energy-saving-enabled") energySave.Checked = entry.Value == 1;
             }
         }
         catch { status.Text = "Gespeicherte Studio-Werte konnten nicht geladen werden; Standardwerte aktiv."; }
@@ -409,7 +410,8 @@ internal sealed class MainForm : Form
         };
         reset.Click += (_, _) =>
         {
-            energySave.Checked = false;\n            foreach (var bar in controls.Values) bar.Value = bar.Tag?.ToString() switch
+            energySave.Checked = false;
+            foreach (var bar in controls.Values) bar.Value = bar.Tag?.ToString() switch
             {
                 "left-stick-deadzone" or "right-stick-deadzone" => 8,
                 "left-stick-max" or "right-stick-max" => 100,
