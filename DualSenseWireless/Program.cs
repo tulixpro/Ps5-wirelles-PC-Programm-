@@ -97,7 +97,7 @@ internal sealed class MainForm : Form
 
         var header = new System.Windows.Forms.Panel { Dock = DockStyle.Top, Height = 108, Padding = new Padding(26, 17, 24, 10), BackColor = Color.FromArgb(21, 28, 43) };
         header.Controls.Add(new Label { Text = "WIRELESS CONTROLLER HUB", Dock = DockStyle.Top, Height = 42, Font = new Font("Segoe UI", 21, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
-        header.Controls.Add(new Label { Text = "GAMING SETUP  /  BLUETOOTH  /  CONTROLLER PROFILES  ·  WINDOWS 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
+        header.Controls.Add(new Label { Text = "PS5 DUALSENSE  /  PS4 DUALSHOCK  /  XBOX  ·  BLUETOOTH  ·  WINDOWS 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
 
         var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7), DrawMode = TabDrawMode.OwnerDrawFixed, ItemSize = new Size(148, 36), SizeMode = TabSizeMode.Fixed, BackColor = BackColor };
         tabs.DrawItem += (_, e) =>
@@ -187,7 +187,7 @@ internal sealed class MainForm : Form
         var help = new Label
         {
             Dock = DockStyle.Bottom, Height = 74, ForeColor = Color.FromArgb(190, 200, 218),
-            Text = "Tipp: Versetze deinen Controller zuerst in den Bluetooth-Kopplungsmodus. Windows kann beim Koppeln eine Bestätigung anzeigen.",
+            Text = "Kopplungsmodus: PS5 DualSense = Create + PS halten · PS4 DualShock = Share + PS halten · Xbox = Pair-/Sync-Taste am Controller halten. Windows kann eine Bestätigung anzeigen.",
             Padding = new Padding(0, 10, 0, 0)
         };
 
