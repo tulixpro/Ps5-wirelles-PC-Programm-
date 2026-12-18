@@ -1,6 +1,6 @@
 # Wireless Controller Hub for Windows
 
-A Windows desktop companion for native Bluetooth pairing, Windows controller detection, and local controller tuning profiles.
+A Windows desktop companion for native Bluetooth discovery/pairing, Windows controller detection, controller tuning profiles, and saved mouse/keyboard preference profiles.
 
 ## Supported platform
 - Windows 10 version 2004 (build 19041) or later, and Windows 11
@@ -10,14 +10,24 @@ A Windows desktop companion for native Bluetooth pairing, Windows controller det
 ## Bluetooth discovery and pairing
 1. Turn on Bluetooth in Windows.
 2. Put the controller into Bluetooth pairing mode (the button combination differs by model; follow the manufacturer's instructions).
-3. Open **Wireless Controller Hub** and select **Bluetooth-Geräte suchen**.
+3. Open **Wireless Controller Hub**, choose the Controller workspace, and start the 12-second in-app Bluetooth scan.
 4. Select the controller in **Bluetooth-Geräte in Reichweite** and choose **Ausgewähltes Gerät koppeln**.
 5. Windows handles any required confirmation and authentication UI.
 6. Select **Controller aktualisieren** to refresh the list of devices currently exposed by Windows.
 
-The app uses the Windows Bluetooth device selector and `DeviceInformation.Pairing.PairAsync()`. Windows remains responsible for Bluetooth authentication and the pairing ceremony. This is native Windows pairing, not a custom Bluetooth radio implementation. If the PC has no Bluetooth hardware, software alone cannot add Bluetooth capability; a compatible adapter is required.
+The app actively listens for nearby unpaired classic Bluetooth and Bluetooth LE devices using Windows `DeviceWatcher`, then uses `DeviceInformation.Pairing.PairAsync()` for the selected device. Windows remains responsible for Bluetooth authentication and any required confirmation UI. This is native Windows pairing, not a custom Bluetooth radio implementation. If the PC has no Bluetooth hardware, software alone cannot add Bluetooth capability; a compatible adapter is required.
 
 The discovery list focuses on nearby, not-yet-paired Bluetooth devices. A controller must be in pairing mode and visible to Windows to appear. Discovery and pairing behavior can vary by controller and Bluetooth adapter.
+
+## Startup workspace and input profiles
+- On launch, choose Controller, Mouse, or Keyboard workspace.
+- The main window includes a controller area and a combined mouse/keyboard profile area.
+- Mouse profile preferences: pointer sensitivity and acceleration.
+- Keyboard profile preferences: key repeat rate and repeat delay.
+- Preferences are saved locally in `%LOCALAPPDATA%\\WirelessControllerHub\\input-settings.json`.
+- The app uses a short fade-in when opening.
+
+**Important:** mouse and keyboard values are currently app-side profile preferences only. They do not change Windows-wide pointer/keyboard behavior and are not injected into games. The startup chooser is a workspace selector, not a hardware/device driver selector.
 
 ## Controller tuning profiles
 The **Personalisieren** tab currently provides:
