@@ -434,7 +434,8 @@ internal sealed class MainForm : Form
         var explodeAmount = 0f;
         var partHits = new Dictionary<string, Rectangle>();
         Color shellColor = Color.FromArgb(65, 92, 130);
-        Color accentColor = Color.FromArgb(126, 177, 255);
+        var partColors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
+        var partColorNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var animation = new System.Windows.Forms.Timer { Interval = 16 };
         animation.Tick += (_, _) =>
         {
@@ -447,7 +448,7 @@ internal sealed class MainForm : Form
         {
             var r = new Rectangle(bounds.X + dx, bounds.Y + dy, bounds.Width, bounds.Height);
             partHits[key] = r;
-            using var brush = new LinearGradientBrush(r, ControlPaint.Light(baseColor, 0.28f), ControlPaint.Dark(baseColor, 0.25f), 55f);
+            var renderedColor = partColors.TryGetValue(key, out var customColor) ? customColor : baseColor;\n            using var brush = new LinearGradientBrush(r, ControlPaint.Light(renderedColor, 0.28f), ControlPaint.Dark(renderedColor, 0.25f), 55f);
             using var pen = new Pen(selectedPart == key ? Color.FromArgb(255, 204, 92) : Color.FromArgb(125, 160, 205), selectedPart == key ? 3f : 1.4f);
             if (round) { g.FillEllipse(brush, r); g.DrawEllipse(pen, r); }
             else { using var path = CreateRoundedRectangle(r, 18); g.FillPath(brush, path); g.DrawPath(pen, path); }
@@ -478,8 +479,7 @@ internal sealed class MainForm : Form
         };
         stage.MouseClick += (_, e) =>
         {
-            foreach (var hit in partHits)
-                if (hit.Value.Contains(e.Location))
+            foreach (var hit in partHits.Reverse())\n                if (hit.Value.Contains(e.Location))
                 {
                     selectedPart = hit.Key; selectedTitle.Text = "Ausgewählt: " + selectedPart;
                     description.Text = "Passe das Erscheinungsbild dieses Bauteils an. Die Auswahl wird im Entwurf gespeichert.";
@@ -488,14 +488,11 @@ internal sealed class MainForm : Form
         };
         color.SelectedIndexChanged += (_, _) =>
         {
-            shellColor = color.Text switch
-            {
+            shellColor = color.Text switch\n            {
                 "Graphit" => Color.FromArgb(58, 64, 76), "Weiß" => Color.FromArgb(195, 205, 218),
                 "Rot" => Color.FromArgb(150, 45, 55), "Blau" => Color.FromArgb(42, 86, 155),
                 "Violett" => Color.FromArgb(100, 65, 145), "Mint" => Color.FromArgb(70, 140, 125),
-                _ => Color.FromArgb(65, 92, 130)
-            };
-            stage.Invalidate();
+                _ => Color.FromArgb(65, 92, 130)\n            };\n            partColors[selectedPart] = shellColor;\n            partColorNames[selectedPart] = color.Text;\n            stage.Invalidate();
         };
         explode.Click += (_, _) => BeginExplode();
         assemble.Click += (_, _) => { animation.Stop(); explodeAmount = 0; stage.Invalidate(); };
@@ -514,7 +511,7 @@ internal sealed class MainForm : Form
                 Directory.CreateDirectory(Path.GetDirectoryName(savePath)!);
                 var designs = File.Exists(savePath) ? JsonSerializer.Deserialize<List<ControllerDesign>>(File.ReadAllText(savePath)) ?? new() : new();
                 designs.RemoveAll(x => string.Equals(x.Name, name.Text.Trim(), StringComparison.OrdinalIgnoreCase));
-                designs.Add(new ControllerDesign(string.IsNullOrWhiteSpace(name.Text) ? "Mein Controller" : name.Text.Trim(), color.Text, finish.Text, detail.Value, DateTimeOffset.Now));
+                designs.Add(new ControllerDesign(string.IsNullOrWhiteSpace(name.Text) ? "Mein Controller" : name.Text.Trim(), color.Text, finish.Text, detail.Value, new Dictionary<string, string>(partColorNames), DateTimeOffset.Now));
                 File.WriteAllText(savePath, JsonSerializer.Serialize(designs, new JsonSerializerOptions { WriteIndented = true }));
                 status.Text = "Entwurf lokal gespeichert · " + designs.Count + " Design(s)."; status.ForeColor = Color.LightGreen;
             }
@@ -949,7 +946,7 @@ internal sealed class MainForm : Form
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, DateTimeOffset SavedAt);\n    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
+    private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, Dictionary<string, string> ComponentColors, DateTimeOffset SavedAt);\n    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
         string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0,
         int LeftTriggerDeadzone = 5, int RightTriggerDeadzone = 5, int OuterDeadzone = 100, int ResponseSmoothing = 0);
