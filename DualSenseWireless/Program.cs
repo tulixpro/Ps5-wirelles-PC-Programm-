@@ -216,6 +216,7 @@ internal sealed class MainForm : Form
         _profile.Items.AddRange(new object[] { "Standard", "Präzision", "Schnelle Reaktion", "Custom" });
         _profile.SelectedIndex = 0;
         _profile.SelectedIndexChanged += (_, _) => { if (!_loadingProfile) ApplySelectedProfile(); };
+        _gameProfile.SelectedIndexChanged += (_, _) => { if (!_loadingProfile) ApplySelectedProfile(); };
         panel.Controls.Add(_profile);
 
         panel.Controls.Add(SettingLabel("Stick-Empfindlichkeit"));
@@ -501,14 +502,15 @@ internal sealed class MainForm : Form
 
     private void ApplySelectedProfile()
     {
-        var name = _profile.Text;
+        var game = string.IsNullOrWhiteSpace(_gameProfile.Text) ? "Allgemein" : _gameProfile.Text;
+        var name = game + " · " + _profile.Text;
         if (_profiles.TryGetValue(name, out var saved))
         {
             ApplyProfile(saved);
             return;
         }
 
-        var preset = name switch
+        var preset = _profile.Text switch
         {
             "Präzision" => new ControllerProfile(name, 3, 12, 50, "Sanft", "A", "B", "X", "Y"),
             "Schnelle Reaktion" => new ControllerProfile(name, 8, 4, 80, "Direkt", "A", "B", "X", "Y"),
