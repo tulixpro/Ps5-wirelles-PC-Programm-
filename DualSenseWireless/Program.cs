@@ -308,23 +308,23 @@ internal sealed class MainForm : Form
 
     private void BuildControllerStudioTab(TabPage page)
     {
-        var root = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var root = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(8, 8, 10), ForeColor = Color.Gainsboro };
         var intro = new Label
         {
             Dock = DockStyle.Top, Height = 58, ForeColor = Color.FromArgb(190, 200, 218),
             Text = "CONTROLLER STUDIO · Eigene lokale Feinabstimmung für Xbox-Profile. Werte werden auf diesem PC gespeichert; sie werden nicht direkt in Xbox-Firmware oder Spiele geschrieben."
         };
-        var sections = new TabControl { Dock = DockStyle.Fill };
+        var sections = new TabControl { Dock = DockStyle.Fill, BackColor = Color.FromArgb(12, 12, 14), ForeColor = Color.Gainsboro };
         var controls = new Dictionary<string, TrackBar>(StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         void AddPage(string title, params (string Key, string Label, int Min, int Max, int Initial, int Tick)[] sliders)
         {
-            var tab = new TabPage(title) { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
-            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+            var tab = new TabPage(title) { BackColor = Color.FromArgb(12, 12, 14), ForeColor = Color.Gainsboro, Padding = new Padding(18) };
+            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(12, 12, 14), ForeColor = Color.Gainsboro, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
             foreach (var item in sliders)
             {
-                var group = new GroupBox { Text = item.Label, Width = 690, Height = 88, ForeColor = Color.FromArgb(190, 210, 240), Padding = new Padding(12, 8, 12, 6), Margin = new Padding(4, 6, 4, 6) };
-                var bar = new TrackBar { Minimum = item.Min, Maximum = item.Max, Value = item.Initial, TickFrequency = item.Tick, Width = 630, Height = 48, Tag = item.Key };
+                var group = new GroupBox { Text = item.Label, BackColor = Color.FromArgb(20, 20, 23), Width = 690, Height = 88, ForeColor = Color.FromArgb(220, 220, 225), Padding = new Padding(12, 8, 12, 6), Margin = new Padding(4, 6, 4, 6) };
+                var bar = new TrackBar { BackColor = Color.FromArgb(20, 20, 23), Minimum = item.Min, Maximum = item.Max, Value = item.Initial, TickFrequency = item.Tick, Width = 630, Height = 48, Tag = item.Key };
                 var valueLabel = new Label { AutoSize = true, ForeColor = Color.White, Dock = DockStyle.Right, Text = item.Initial.ToString() };
                 bar.ValueChanged += (_, _) => { valueLabel.Text = bar.Value.ToString(); values[item.Key] = bar.Value; };
                 controls[item.Key] = bar; values[item.Key] = item.Initial;
@@ -366,6 +366,7 @@ internal sealed class MainForm : Form
             ForeColor = Color.FromArgb(170, 185, 205),
             Text = "Reduziert in diesem lokalen Profil die empfohlenen Vibrations- und Bewegungswerte. Eine echte Änderung des Controller-Stromverbrauchs ist nur möglich, wenn das jeweilige Gerät eine unterstützte Steuerungsschnittstelle bereitstellt."
         };
+        var status = new Label { AutoSize = true, ForeColor = Color.FromArgb(190, 200, 218), Padding = new Padding(10, 10, 0, 0), Text = "Noch nicht gespeichert." };
         energySave.CheckedChanged += (_, _) =>
         {
             values["energy-saving-enabled"] = energySave.Checked ? 1 : 0;
@@ -380,10 +381,9 @@ internal sealed class MainForm : Form
                 ? "Energiespar-Profil ausgewählt – bitte speichern."
                 : "Energiespar-Profil ausgeschaltet – bitte speichern.";
         };
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, BackColor = Color.FromArgb(8, 8, 10), Height = 54, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
         var save = MakeButton("Studio-Profil speichern", 210);
         var reset = MakeButton("Studio zurücksetzen", 190);
-        var status = new Label { AutoSize = true, ForeColor = Color.FromArgb(190, 200, 218), Padding = new Padding(10, 10, 0, 0), Text = "Noch nicht gespeichert." };
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "controller-studio.json");
         try
         {
