@@ -117,7 +117,7 @@ Die Architektur und Sicherheitsphasen sind unter [firmware/xbox-firmware-lab.md]
 
 Der Controller-Bereich bietet zusätzliche lokale Profilregler für linke/rechte Trigger-Deadzone, Stick-Maximalbereich und Eingabe-Glättung. Diese Werte werden zusammen mit dem ausgewählten Profil auf dem PC gespeichert und in das Offline-Testpaket des Xbox Firmware Lab aufgenommen. Sie werden noch nicht auf einen Xbox-Originalcontroller geschrieben und wirken nicht automatisch in Spielen.
 
-Der Xbox Firmware Lab zeigt nach der Windows-Geräteprüfung außerdem den Status zur Akkuabfrage. In dieser Version wird **kein Akku-Prozentwert erfunden**: Die bestehende Windows-Geräteinventarisierung liefert nicht zuverlässig den Akkustand eines Xbox-Controllers. Ein späterer Akku-Leser muss ein vom konkreten Modell und Verbindungstyp unterstütztes Windows-/HID-/GATT-Batterieinterface verwenden und „nicht verfügbar“ melden, wenn Windows keinen Wert liefert. Der Akku des PCs darf dabei niemals als Controller-Akku ausgegeben werden.
+Im Tab **Verbinden** fragt die App jetzt zusätzlich die von Windows registrierten Batterie-Endpunkte ab und zeigt Prozentwerte nur dann an, wenn Windows für einen als Controller erkannten Endpunkt Rest- und Vollkapazität meldet. Bei vielen Controllern oder Verbindungstypen stellt Windows keinen solchen Endpunkt bereit; dann zeigt die App ausdrücklich „nicht verfügbar“ statt einen Wert zu schätzen. Der Akku des PCs wird nicht als Controller-Akku ausgegeben. Die Anzeige ist eine read-only Windows-Abfrage und noch kein universeller Akku-Leser für jedes Modell.
 
 
 ## Controller Studio
