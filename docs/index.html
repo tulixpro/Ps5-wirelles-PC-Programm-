@@ -2,77 +2,104 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wireless Controller Hub · Controller Explorer</title>
+<title>Wireless Controller Hub · 3D Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#283752;--muted:#aab8cf;--blue:#79aaff;--gold:#ffcc5c}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% 0,#1b3155 0,transparent 38%),var(--bg);color:#f4f7ff;font:16px/1.5 system-ui,Segoe UI,sans-serif}
-header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-a{color:var(--blue)}.tag{color:#a7e8ca;border:1px solid #28644d;border-radius:99px;padding:5px 10px;font-size:12px}
-h1{font-size:clamp(28px,5vw,46px);margin:5px 0}h2{margin:0 0 12px}.muted{color:var(--muted)}
-.layout{display:grid;grid-template-columns: minmax(0,1.3fr) minmax(280px,.7fr);gap:18px}
-.card{background:linear-gradient(145deg,#17233a,#10182a);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 45px #0003}
-select,button{background:#1d2b45;color:white;border:1px solid #385071;border-radius:10px;padding:11px 14px;font:inherit}
-button{cursor:pointer}button:hover{border-color:var(--blue)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
-.stage{height:390px;display:grid;place-items:center;perspective:900px;overflow:hidden;background:radial-gradient(ellipse,#243b60 0,transparent 65%);border-radius:14px;position:relative}
-.controller{width:390px;height:185px;position:relative;transform:rotateX(17deg) rotateY(-12deg);transform-style:preserve-3d;transition:transform .8s}
-.part{position:absolute;border:2px solid #91a9cb;background:linear-gradient(145deg,#687f9e,#26364f);box-shadow:inset 0 3px 8px #fff3,0 12px 20px #0006;transition:transform .8s,background .2s;cursor:pointer}
-.part:hover,.part.selected{outline:3px solid var(--gold);z-index:5}\n.controller.ds4 .shell{border-radius:42% 42% 35% 35%}\n.controller.ds5 .shell{border-radius:38% 38% 32% 32%;background:linear-gradient(145deg,#d9e1eb,#71839b)}\n.controller.xbox .shell{border-radius:34% 34% 28% 28%;background:linear-gradient(145deg,#697b91,#26374d)}\n.controller.switch .shell{border-radius:28% 28% 26% 26%;height:100px;top:54px;background:linear-gradient(145deg,#4c627d,#1f3048)}\n.controller.xinput .shell{border-radius:40% 40% 35% 35%}
-.shell{left:35px;top:48px;width:320px;height:112px;border-radius:42% 42% 35% 35%;background:linear-gradient(145deg,#758aa5,#344862)}
-.grip{top:105px;width:94px;height:80px;border-radius:22px 22px 45px 45px;z-index:-1}.grip.left{left:35px;transform:rotate(22deg)}.grip.right{right:35px;transform:rotate(-22deg)}
-.stick{top:76px;width:43px;height:43px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fb0c5,#26364c 65%)}.stick.l{left:105px}.stick.r{right:105px}
-.dpad{left:63px;top:82px;width:43px;height:43px;border:0;background:linear-gradient(90deg,transparent 32%,#202c40 32% 68%,transparent 68%),linear-gradient(transparent 32%,#202c40 32% 68%,transparent 68%)}
-.buttons{right:63px;top:80px;width:48px;height:48px;border:0;border-radius:50%;background:radial-gradient(circle,#91b7e9,#314c78)}
-.trigger{top:24px;width:90px;height:24px;border-radius:14px;background:#485d79}.trigger.l{left:57px}.trigger.r{right:57px}
-.center{left:178px;top:84px;width:34px;height:34px;border-radius:50%;background:#a9bdd7}
-.exploded .shell{transform:translateZ(-35px) translateY(-10px) scale(1.02)}
-.exploded .grip.left{transform:translate(-45px,45px) rotate(22deg) translateZ(55px)}
-.exploded .grip.right{transform:translate(45px,45px) rotate(-22deg) translateZ(55px)}
-.exploded .stick.l{transform:translate(-28px,-48px) translateZ(70px)}.exploded .stick.r{transform:translate(28px,-48px) translateZ(70px)}
-.exploded .dpad{transform:translate(-45px,45px) translateZ(65px)}.exploded .buttons{transform:translate(45px,45px) translateZ(65px)}
-.exploded .trigger.l{transform:translate(-30px,-48px) translateZ(60px)}.exploded .trigger.r{transform:translate(30px,-48px) translateZ(60px)}
-.exploded .center{transform:translateY(60px) translateZ(70px)}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#0d1526;border:1px solid var(--line);padding:12px;border-radius:12px}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#b9c9e2}
-footer{color:var(--muted);font-size:13px}
-@media(max-width:780px){.layout{grid-template-columns:1fr}.stage{height:320px}.controller{transform:scale(.8) rotateX(17deg) rotateY(-12deg)}.exploded .controller{transform:scale(.8) rotateX(17deg) rotateY(-12deg)}}
-</style></head>
+:root{color-scheme:dark;--bg:#050506;--panel:#101012;--panel2:#17171a;--line:#303035;--muted:#a5a5ad;--accent:#d8d8df;--gold:#e5c477}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#25252a 0,transparent 55%),var(--bg);color:#f5f5f7;font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header,main,footer{max-width:1280px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,44px);margin:5px 0;letter-spacing:-1px}h2,h3{margin:0 0 12px}a{color:#ddd;text-decoration:none}a:hover{color:white;text-decoration:underline}.muted{color:var(--muted)}
+.tag{border:1px solid #55555d;border-radius:99px;padding:5px 10px;color:#ddd;font-size:11px;letter-spacing:1px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.7fr);gap:16px}.card{background:linear-gradient(145deg,#17171a,#0d0d0f);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 50px #0008}
+select,button{background:#202024;color:#f5f5f7;border:1px solid #494950;border-radius:9px;padding:10px 13px;font:inherit}button{cursor:pointer}button:hover,select:focus{border-color:#ddd}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+.stage{height:510px;position:relative;overflow:hidden;border:1px solid #29292e;border-radius:13px;background:radial-gradient(ellipse at 50% 48%,#303036 0,#17171b 42%,#0b0b0d 78%)}#view{width:100%;height:100%;display:block;touch-action:none}.hint{position:absolute;bottom:10px;left:13px;color:#aaa;font-size:12px;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0b0b0d;border:1px solid #303035;padding:11px;border-radius:10px}.stat strong{font-size:12px;color:#ddd}.stat span{font-size:13px;color:#aaa}
+#partInfo{min-height:80px}.notice{font-size:13px;color:#aaa;border-left:2px solid #777;padding-left:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #303035;vertical-align:top}th{color:#ddd}footer{color:#888;font-size:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stage{height:390px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
 <body>
-<header><div><span class="tag">KOSTENLOS · OPEN PROJECT</span><h1>Controller Explorer</h1><div class="muted">Modelle entdecken · Customize · Kompatibilität prüfen</div></div><a href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-">GitHub-Projekt ↗</a></header>
+<header><div><span class="tag">OPEN PROJECT · 3D STUDIO</span><h1>Controller Explorer</h1><div class="muted">Echte 3D-Szene · Bauteile auswählen · Modell drehen und zerlegen</div></div><a href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-">GitHub-Projekt ↗</a></header>
 <main>
 <div class="layout">
-<section class="card"><h2>Controller auswählen</h2>
-<select id="model" aria-label="Controller-Modell">
-<option value="ds4">Sony DualShock 4</option><option value="ds5">Sony DualSense (PS5)</option><option value="xbox">Xbox Wireless Controller</option><option value="switch">Nintendo Switch Pro Controller</option><option value="xinput">Generischer XInput-Controller</option>
-</select>
-<div class="toolbar"><button id="customize">Customize · Teile auseinandernehmen</button><button id="assemble">Zusammenbauen</button><button id="spin">Ansicht drehen</button></div>
-<div class="stage"><div class="controller" id="controller" aria-label="Interaktives Controller-Konzeptmodell">
-<div class="part shell" data-part="Gehäuse" title="Gehäuse"></div><div class="part grip left" data-part="Linker Griff"></div><div class="part grip right" data-part="Rechter Griff"></div><div class="part stick l" data-part="Linker Stick"></div><div class="part stick r" data-part="Rechter Stick"></div><div class="part dpad" data-part="D-Pad"></div><div class="part buttons" data-part="Aktionstasten"></div><div class="part trigger l" data-part="Linker Trigger"></div><div class="part trigger r" data-part="Rechter Trigger"></div><div class="part center" data-part="Mittelteil"></div></div></div>
-<p class="muted" id="selection">Bauteil im Modell anklicken, um es auszuwählen.</p></section>
+<section class="card"><h2>3D-Modell auswählen</h2>
+<select id="model" aria-label="Controller-Modell"><option value="ds4">Sony DualShock 4</option><option value="ds5">Sony DualSense (PS5)</option><option value="xbox">Xbox Wireless Controller</option><option value="switch">Nintendo Switch Pro Controller</option><option value="xinput">Generischer XInput-Controller</option></select>
+<div class="toolbar"><button id="explode">Customize · Explosionsansicht</button><button id="assemble">Zusammenbauen</button><button id="reset">Ansicht zurücksetzen</button><button id="auto">Auto-Drehung: Aus</button></div>
+<div class="stage"><canvas id="view" aria-label="Interaktives echtes 3D-Controller-Modell"></canvas><div class="hint">Maus/Finger ziehen = drehen · Scrollen = zoomen · Bauteil anklicken = auswählen</div></div>
+<p class="muted" id="selection">Wähle ein Bauteil direkt im 3D-Modell.</p></section>
 <aside class="card"><h2 id="modelTitle">DualShock 4</h2><p class="muted" id="modelDesc">Sony PlayStation 4 Controller · USB und Bluetooth</p>
-<div class="stats"><div class="stat"><strong>Verbindung</strong><br><span id="connection">USB · Bluetooth</span></div><div class="stat"><strong>App-Funktionen</strong><br><span id="features">Pairing-Hilfe, Profile</span></div><div class="stat"><strong>Firmware</strong><br><span>Kein Drittanbieter-Flash</span></div><div class="stat"><strong>Customize</strong><br><span>Konzeptmodell</span></div></div>
-<h3>Komponente</h3><p id="partInfo" class="muted">Wähle ein Teil im Modell.</p>
-<h3>Wichtiger Hinweis</h3><p class="muted">Die 3D-Ansicht ist ein interaktives Konzeptmodell und kein maßstabsgetreues CAD-Modell. Die Seite flasht keine Firmware und ändert keine Controller-Hardware.</p></aside>
+<div class="stats"><div class="stat"><strong>Ansicht</strong><br><span>3D-Perspektive</span></div><div class="stat"><strong>Interaktion</strong><br><span>Drehen · Zoomen</span></div><div class="stat"><strong>Customize</strong><br><span>Einzelteile bewegen</span></div><div class="stat"><strong>Firmware</strong><br><span>Kein Drittanbieter-Flash</span></div></div>
+<h3 style="margin-top:18px">Ausgewähltes Bauteil</h3><p id="partInfo" class="muted">Klicke auf ein Bauteil im Modell.</p>
+<p class="notice">Die Modelle sind echte 3D-Geometrien mit Beleuchtung, Oberflächen und räumlich getrennten Bauteilen. Sie sind hochwertige Visualisierungen, aber keine maßstabsgetreuen Hersteller-CAD-Daten und zeigen keine verborgene Elektronik.</p></aside>
 </div>
-<section class="card" style="margin-top:18px"><h2>Kompatibilitätsübersicht</h2><div style="overflow:auto"><table><thead><tr><th>Controller</th><th>USB</th><th>Bluetooth</th><th>Firmware von diesem Projekt</th><th>Customize-Modell</th></tr></thead><tbody>
-<tr><td>DualShock 4</td><td>Erkennung / Pairing-Hilfe</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
-<tr><td>DualSense (PS5)</td><td>Erkennung / Pairing-Hilfe</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
-<tr><td>Xbox Wireless</td><td>Erkennung / Pairing-Hilfe</td><td>modellabhängig</td><td>Nur Offline-Sandbox</td><td>Konzeptansicht</td></tr>
-<tr><td>Switch Pro</td><td>Windows-Erkennung möglich</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
-<tr><td>Generisches XInput</td><td>modellabhängig</td><td>modellabhängig</td><td>Nicht verfügbar</td><td>Generisches Konzept</td></tr>
-</tbody></table></div><p class="muted">„Erkennung“ bedeutet Geräteinventar bzw. Pairing-Unterstützung – nicht automatisch Live-Eingabe, Remapping oder Firmware-Steuerung. Funktionen hängen vom Modell, Windows-Treiber und Verbindungstyp ab.</p></section>
-</main><footer>Wireless Controller Hub · Kostenlose Projektübersicht. Keine Firmware-Dateien werden angeboten, solange keine autorisierten, gerätespezifischen und verifizierbaren Images vorliegen.</footer>
-<script>
-const data={
-ds4:{name:"DualShock 4",desc:"Sony PlayStation 4 Controller · USB und Bluetooth",connection:"USB · Bluetooth",features:"Pairing-Hilfe, lokale Profile"},
-ds5:{name:"DualSense (PS5)",desc:"Sony PlayStation 5 Controller · USB und Bluetooth",connection:"USB · Bluetooth",features:"Pairing-Hilfe, lokale Profile"},
-xbox:{name:"Xbox Wireless Controller",desc:"Microsoft Xbox Controller · USB und je nach Modell Bluetooth oder Xbox Wireless",connection:"USB · Bluetooth / Xbox Wireless je nach Modell",features:"Geräteerkennung, lokale Profile"},
-switch:{name:"Nintendo Switch Pro Controller",desc:"Nintendo Controller · USB-C und Bluetooth",connection:"USB-C · Bluetooth",features:"Windows-Geräteerkennung, Pairing-Hilfe"},
-xinput:{name:"Generischer XInput-Controller",desc:"Allgemeines kompatibles Controller-Konzept",connection:"USB / Bluetooth je nach Gerät",features:"Allgemeine Geräteerkennung"}
-};
-const model=document.querySelector("#model"),controller=document.querySelector("#controller");
-model.addEventListener("change",()=>{const d=data[model.value];document.querySelector("#modelTitle").textContent=d.name;document.querySelector("#modelDesc").textContent=d.desc;document.querySelector("#connection").textContent=d.connection;document.querySelector("#features").textContent=d.features;document.querySelector("#selection").textContent="Modell gewechselt. Klicke auf Customize oder ein Bauteil.";document.querySelector("#partInfo").textContent="Wähle ein Teil im Modell.";});
-document.querySelector("#customize").addEventListener("click",()=>controller.classList.add("exploded"));
-document.querySelector("#assemble").addEventListener("click",()=>controller.classList.remove("exploded"));
-document.querySelector("#spin").addEventListener("click",()=>controller.classList.toggle("turned"));
-document.querySelectorAll(".part").forEach(el=>el.addEventListener("click",()=>{document.querySelectorAll(".part").forEach(p=>p.classList.remove("selected"));el.classList.add("selected");const name=el.dataset.part;document.querySelector("#selection").textContent="Ausgewählt: "+name;document.querySelector("#partInfo").textContent=name+" · Konzept-Bauteil. Eine echte Hardware-Kalibrierung ist hier noch nicht verfügbar.";}));
+<section class="card" style="margin-top:16px"><h2>Kompatibilitätsübersicht</h2><div style="overflow:auto"><table><thead><tr><th>Controller</th><th>Verbindung</th><th>Projektstatus</th><th>3D-Ansicht</th></tr></thead><tbody>
+<tr><td>DualShock 4</td><td>USB · Bluetooth</td><td>Windows-Pairing-Hilfe / lokale Profile</td><td>3D-Konzeptmodell</td></tr>
+<tr><td>DualSense</td><td>USB · Bluetooth</td><td>Windows-Pairing-Hilfe / lokale Profile</td><td>3D-Konzeptmodell</td></tr>
+<tr><td>Xbox Wireless</td><td>USB · Bluetooth / Xbox Wireless je nach Modell</td><td>Offline-Firmware-Sandbox</td><td>3D-Konzeptmodell</td></tr>
+<tr><td>Switch Pro</td><td>USB-C · Bluetooth</td><td>Windows-Geräteerkennung möglich</td><td>3D-Konzeptmodell</td></tr>
+<tr><td>XInput</td><td>Geräteabhängig</td><td>Allgemeine Geräteerkennung</td><td>Generisches 3D-Modell</td></tr>
+</tbody></table></div></section>
+</main><footer>Wireless Controller Hub · 3D-Visualisierung. Keine Firmware-Dateien oder Hardwareänderungen werden angeboten.</footer>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111114);
+const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,5.4,10.8);
+scene.add(new THREE.HemisphereLight(0xcbd8ff,0x29232a,2.1));
+const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(-4,8,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const rim=new THREE.DirectionalLight(0x8aaeff,2.3);rim.position.set(5,3,-6);scene.add(rim);
+const fill=new THREE.PointLight(0xffd9ad,55,18);fill.position.set(0,2,5);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(7,80),new THREE.MeshStandardMaterial({color:0x17171b,roughness:.72,metalness:.18}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.05;floor.receiveShadow=true;scene.add(floor);
+const rig=new THREE.Group();scene.add(rig);const parts=[];let selected=null,exploded=false,auto=false,drag=false,lastX=0,lastY=0;
+const mat=(color,rough=.32,metal=.08)=>new THREE.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,clearcoat:.32,clearcoatRoughness:.24});
+const dark=mat(0x17191e,.28,.16),rubber=mat(0x090a0d,.72),silver=mat(0xb9c0ca,.25,.72),white=mat(0xe4e7ec,.3,.08),blue=mat(0x426fc4,.28,.25),accent=mat(0x343b47,.35,.2);
+function add(name,geometry,material,pos,scale=[1,1,1],offset=[0,0,0]){const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.base=mesh.position.clone();mesh.userData.offset=new THREE.Vector3(...offset);rig.add(mesh);parts.push(mesh);return mesh}
+function roundedShape(w,h,r){const s=new THREE.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);return s}
+function shellGeometry(w,h,depth,r){return new THREE.ExtrudeGeometry(roundedShape(w,h,r),{depth,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.12,bevelThickness:.1,curveSegments:12})}
+function clear(){for(const p of parts){rig.remove(p);p.geometry.dispose()}parts.length=0;selected=null;exploded=false}
+function build(type){
+ clear();let w=6.7,h=2.65,body=dark,gripColor=dark;
+ if(type==='ds5'){w=7.15;h=2.75;body=white;gripColor=white}
+ if(type==='xbox'){w=6.55;h=2.5;body=mat(0x22272b,.42);gripColor=body}
+ if(type==='switch'){w=6.4;h=2.35;body=mat(0x24272c,.4)}
+ if(type==='xinput'){w=6.6;h=2.5}
+ const shell=add('Obere Gehäuseschale',shellGeometry(w,h,.42,.78),body,[0,0,0],[1,1,1],[0,.8,0]);shell.rotation.x=-.05;
+ add('Untere Gehäuseschale',shellGeometry(w*.96,h*.94,.22,.75),accent,[0,-.25,-.24],[1,1,1],[0,-.8,0]);
+ const gripGeo=new THREE.CapsuleGeometry(.56,1.35,8,20);
+ add('Linker Griff',gripGeo,gripColor,[-w*.36,-.67,.04],[.92,1.05,.72],[-1.05,-.65,.25]).rotation.z=-.42;
+ add('Rechter Griff',gripGeo,gripColor,[w*.36,-.67,.04],[.92,1.05,.72],[1.05,-.65,.25]).rotation.z=.42;
+ const stickGeo=new THREE.CylinderGeometry(.37,.43,.22,40);const capGeo=new THREE.CylinderGeometry(.32,.32,.13,40);
+ for(const x of (type==='xbox'?[-1.3,1.25]:[-1.45,1.25])){add(x<0?'Linker Analogstick':'Rechter Analogstick',stickGeo,rubber,[x,-.03,.54],[1,1,1],[x<0?-.45: .45,.85,.7]);add('Stick-Kappe',capGeo,accent,[x,-.03,.69],[1,1,1],[x<0?-.45:.45,.85,.7])}
+ const dpadX=type==='xbox'?-.55:-2.55,buttonX=type==='xbox'?2.45:2.55;
+ if(type==='switch'){for(let i=0;i<4;i++){const a=i*Math.PI/2;add('D-Pad-Taste',new THREE.CylinderGeometry(.16,.18,.12,24),rubber,[dpadX+Math.cos(a)*.25,.04,.57],[1,1,1],[0,.7,.5])}}
+ else {add('D-Pad-Kreuz',new THREE.BoxGeometry(.78,.22,.17),rubber,[dpadX,.02,.57],[1,1,1],[0,.72,.5]);add('D-Pad-Kreuz',new THREE.BoxGeometry(.22,.78,.17),rubber,[dpadX,.02,.57],[1,1,1],[0,.72,.5])}
+ const buttonMat=[mat(0x4c9c69,.25),mat(0xc65d5d,.25),mat(0x648bc9,.25),mat(0xd0b65f,.25)];
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;add('Aktionstaste '+['A / Kreuz','B / Kreis','X / Quadrat','Y / Dreieck'][i],new THREE.CylinderGeometry(.18,.2,.13,32),buttonMat[i],[buttonX+Math.cos(a)*.31,.04,.58],[1,1,1],[0,.72,.5])}
+ add('Linker Bumper',new THREE.BoxGeometry(1.05,.2,.52),accent,[-2.15,.88,-.02],[1,1,1],[-.35,.8,-.25]);add('Rechter Bumper',new THREE.BoxGeometry(1.05,.2,.52),accent,[2.15,.88,-.02],[1,1,1],[.35,.8,-.25]);
+ add('Linker Trigger',new THREE.BoxGeometry(.9,.22,.68),rubber,[-2.15,1.03,-.35],[1,1,1],[-.35,1.1,-.4]);add('Rechter Trigger',new THREE.BoxGeometry(.9,.22,.68),rubber,[2.15,1.03,-.35],[1,1,1],[.35,1.1,-.4]);
+ add('Touchpad / Mittelpanel',new THREE.BoxGeometry(type==='ds5'?1.65:1.35,.12,.8),type==='ds5'?silver:accent,[0,.1,.56],[1,1,1],[0,1,.7]);
+ add('Options-Taste',new THREE.BoxGeometry(.25,.1,.22),silver,[-.95,.05,.57],[1,1,1],[-.25,.75,.5]);add('Share / View-Taste',new THREE.BoxGeometry(.25,.1,.22),silver,[.95,.05,.57],[1,1,1],[.25,.75,.5]);
+ if(type==='ds5'){add('Lichtleiste links',new THREE.BoxGeometry(.08,.07,1.25),blue,[-2.4,.15,.25], [1,1,1],[-.6,.9,.4]);add('Lichtleiste rechts',new THREE.BoxGeometry(.08,.07,1.25),blue,[2.4,.15,.25],[1,1,1],[.6,.9,.4])}
+ if(type==='xbox'){add('Xbox-Logo-Taste',new THREE.CylinderGeometry(.3,.3,.1,40),silver,[0,.12,.58],[1,1,1],[0,1,.7])}
+ if(type==='switch'){add('Nintendo-Home-Taste',new THREE.CylinderGeometry(.22,.22,.1,32),silver,[1.15,.05,.58],[1,1,1],[.25,.75,.5])}
+ document.querySelectorAll('#partInfo').forEach(e=>e.textContent='Bauteil im Modell anklicken, um Details zu sehen.');
+ document.querySelector('#selection').textContent='Modell geladen. Wähle ein Bauteil oder starte Customize.';
+}
+const names={ds4:['DualShock 4','Sony PlayStation 4 Controller · USB und Bluetooth'],ds5:['DualSense (PS5)','Sony PlayStation 5 Controller · USB und Bluetooth'],xbox:['Xbox Wireless Controller','Microsoft Controller · Verbindung je nach Modell'],switch:['Nintendo Switch Pro Controller','Nintendo Controller · USB-C und Bluetooth'],xinput:['Generischer XInput-Controller','Allgemeines kompatibles Controller-Modell']};
+document.querySelector('#model').addEventListener('change',e=>{const d=names[e.target.value];document.querySelector('#modelTitle').textContent=d[0];document.querySelector('#modelDesc').textContent=d[1];build(e.target.value)});
+document.querySelector('#explode').onclick=()=>{exploded=true;parts.forEach(p=>p.position.copy(p.userData.base).add(p.userData.offset))};
+document.querySelector('#assemble').onclick=()=>{exploded=false;parts.forEach(p=>p.position.copy(p.userData.base))};
+document.querySelector('#reset').onclick=()=>{rig.rotation.set(-.12,-.35,0);camera.position.set(0,5.4,10.8);camera.lookAt(0,0,0)};
+document.querySelector('#auto').onclick=()=>{auto=!auto;document.querySelector('#auto').textContent='Auto-Drehung: '+(auto?'An':'Aus')};
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',()=>drag=false);
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;rig.rotation.y+=dx*.009;rig.rotation.x=Math.max(-.8,Math.min(.8,rig.rotation.x+dy*.006))});
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(parts,false)[0];if(hit){if(selected)selected.material.emissive?.setHex(0x000000);selected=hit.object;if(selected.material.emissive)selected.material.emissive.setHex(0x292018);document.querySelector('#selection').textContent='Ausgewählt: '+selected.name;document.querySelector('#partInfo').textContent=selected.name+' · 3D-Bauteil der Visualisierung. Keine Live-Hardwaresteuerung.'}});
+canvas.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.08:.92);camera.position.clampLength(6,19);camera.lookAt(0,0,0)},{passive:true});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();build('ds4');rig.rotation.set(-.12,-.35,0);
+function animate(){requestAnimationFrame(animate);if(auto&&!drag)rig.rotation.y+=.004;renderer.render(scene,camera)}animate();
 </script></body></html>
