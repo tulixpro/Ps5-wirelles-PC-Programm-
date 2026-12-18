@@ -56,6 +56,8 @@ internal sealed class MainForm : Form
     private readonly TrackBar _sensitivity = new() { Minimum = 1, Maximum = 10, Value = 5, TickFrequency = 1, Width = 340 };
     private readonly TrackBar _deadzone = new() { Minimum = 0, Maximum = 30, Value = 8, TickFrequency = 5, Width = 340 };
     private readonly TrackBar _vibration = new() { Minimum = 0, Maximum = 100, Value = 70, TickFrequency = 10, Width = 340 };
+    private readonly TrackBar _aimPrecision = new() { Minimum = 0, Maximum = 100, Value = 35, TickFrequency = 10, Width = 340 };
+    private readonly Label _aimPrecisionValue = new();
     private readonly TrackBar _previewInput = new() { Minimum = -100, Maximum = 100, Value = 50, TickFrequency = 25, Width = 340 };
     private readonly Label _sensitivityValue = new();
     private readonly Label _deadzoneValue = new();
@@ -228,6 +230,9 @@ internal sealed class MainForm : Form
         panel.Controls.Add(SettingLabel("Vibrationsstärke (Profilwert)"));
         panel.Controls.Add(_vibrationValue);
         panel.Controls.Add(_vibration);
+        panel.Controls.Add(SettingLabel("Ziel-Feinsteuerung (präzisere kleine Stick-Bewegungen)"));
+        panel.Controls.Add(_aimPrecisionValue);
+        panel.Controls.Add(_aimPrecision);
         panel.Controls.Add(SettingLabel("Reaktionskurve"));
         _curve.Items.AddRange(new object[] { "Linear", "Sanft", "Direkt" });
         _curve.SelectedIndex = 0;
@@ -236,6 +241,7 @@ internal sealed class MainForm : Form
         _sensitivity.ValueChanged += (_, _) => UpdateTuningPreview();
         _deadzone.ValueChanged += (_, _) => UpdateTuningPreview();
         _vibration.ValueChanged += (_, _) => UpdateValueLabels();
+        _aimPrecision.ValueChanged += (_, _) => UpdateTuningPreview();
         _curve.SelectedIndexChanged += (_, _) => UpdateTuningPreview();
 
         panel.Controls.Add(SectionLabel("STICK-KURVEN-VORSCHAU"));
@@ -252,14 +258,14 @@ internal sealed class MainForm : Form
 
         var save = MakeButton("Profil für dieses Spiel speichern", 250);
         save.Click += (_, _) => SaveProfile();
-        panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.FromArgb(190, 200, 218), Text = "Spielbezogene Profile: Wähle oben ein Spiel, passe Empfindlichkeit, Deadzone und Kurve an und speichere das Profil. Hinweis: Diese App speichert die Werte pro Spiel, kann sie derzeit aber noch nicht automatisch in das Spiel übertragen. Für echte Live-Wirkung ist eine Controller-Eingabe-Weiterleitung nötig." });
+        panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.FromArgb(190, 200, 218), Text = "Spielbezogene Profile: Wähle oben ein Spiel, passe Empfindlichkeit, Deadzone, Ziel-Feinsteuerung und Kurve an und speichere das Profil. Die Feinsteuerung verändert nur die Stick-Kurve in der Vorschau. Sie erkennt keine Gegner und zieht das Fadenkreuz nicht automatisch auf Ziele. Für echte Live-Wirkung in Spielen wäre eine Controller-Eingabe-Weiterleitung nötig." });
         panel.Controls.Add(save);
 
         var note = new Label
         {
             AutoSize = true, MaximumSize = new Size(820, 0), Margin = new Padding(0, 18, 0, 0),
             ForeColor = Color.Khaki,
-            Text = "TRANSPARENTER FUNKTIONSSTATUS: Empfindlichkeit, Deadzone und Kurve werden hier bereits mathematisch berechnet und in Profilen gespeichert; die Vorschau nutzt einen simulierten Eingang. Tastenbelegungen werden ebenfalls gespeichert. Noch werden diese Änderungen NICHT in Spiele oder zurück auf die Controller-Firmware übertragen. Dafür braucht die App eine Eingabe-Umleitung mit virtueller Controller-Ausgabe. Vibration ist vorerst ein gespeicherter Profilwert."
+            Text = "TRANSPARENTER FUNKTIONSSTATUS: Empfindlichkeit, Deadzone, Ziel-Feinsteuerung und Kurve werden mathematisch in der Vorschau berechnet und in Profilen gespeichert. Die Ziel-Feinsteuerung macht kleine Stick-Bewegungen feiner; sie ist KEIN automatischer Aim-Assist und erkennt oder verfolgt keine Gegner. Die Werte werden noch nicht live in Spiele übertragen. Vibration und Tastenbelegungen sind vorerst gespeicherte Profilwerte."
         };
         panel.Controls.Add(note);
         page.Controls.Add(panel);
@@ -526,6 +532,7 @@ internal sealed class MainForm : Form
         _sensitivity.Value = Math.Clamp(data.Sensitivity, 1, 10);
         _deadzone.Value = Math.Clamp(data.Deadzone, 0, 30);
         _vibration.Value = Math.Clamp(data.Vibration, 0, 100);
+        _aimPrecision.Value = Math.Clamp(data.AimPrecision, 0, 100);
         _curve.SelectedItem = data.Curve;
         SelectMapping(_mapA, data.MapA);
         SelectMapping(_mapB, data.MapB);
@@ -549,7 +556,7 @@ internal sealed class MainForm : Form
             var game = string.IsNullOrWhiteSpace(_gameProfile.Text) ? "Allgemein" : _gameProfile.Text;
             var name = game + " · " + (string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text);
             var data = new ControllerProfile(name, _sensitivity.Value, _deadzone.Value, _vibration.Value,
-                _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text);
+                _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text, _aimPrecision.Value);
             _profiles[name] = data;
             Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
             File.WriteAllText(ProfilePath, JsonSerializer.Serialize(_profiles, new JsonSerializerOptions { WriteIndented = true }));
@@ -578,6 +585,7 @@ internal sealed class MainForm : Form
         _sensitivityValue.Text = $"Wert: {_sensitivity.Value}/10";
         _deadzoneValue.Text = $"Deadzone: {_deadzone.Value}%";
         _vibrationValue.Text = $"Profilwert: {_vibration.Value}%";
+        _aimPrecisionValue.Text = $"Feinsteuerung: {_aimPrecision.Value}%";
     }
 
     private void UpdateTuningPreview()
@@ -590,7 +598,7 @@ internal sealed class MainForm : Form
             "Direkt" => StickCurve.Direct,
             _ => StickCurve.Linear
         };
-        var output = ControllerTuning.TransformAxis(input, _deadzone.Value / 100.0, _sensitivity.Value, curve);
+        var output = ControllerTuning.TransformAxis(input, _deadzone.Value / 100.0, _sensitivity.Value, curve, _aimPrecision.Value);
         _previewOutput.Text = $"Berechneter Ausgang: {output * 100:0.0}% (simulierter Eingang: {_previewInput.Value}%)";
     }
 
@@ -620,5 +628,5 @@ internal sealed class MainForm : Form
 
     private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
-        string MapA, string MapB, string MapX, string MapY);
+        string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0);
 }
