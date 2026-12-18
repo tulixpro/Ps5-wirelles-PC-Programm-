@@ -654,14 +654,14 @@ internal sealed class MainForm : Form
             AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = Color.Khaki,
             Text = "Noch keine Geräteprüfung ausgeführt."
         };
-        string target = "https://controller.dl.playstation.net/controller/lang/de/fwupdater.html";
+        string target = "https://www.playstation.com/de-de/support/hardware/accessories/";
         void UpdateDetails()
         {
             switch (model.SelectedIndex)
             {
                 case 0:
-                    details.Text = "DUALSENSE / EDGE\nUnter Windows: Controller möglichst per USB-Kabel verbinden und die offizielle PlayStation-Accessories-App verwenden. Dort wird die Firmware-Version angezeigt und ein Update angeboten, wenn eines verfügbar ist. Während des Updates PC eingeschaltet lassen und das Kabel nicht trennen.";
-                    target = "https://controller.dl.playstation.net/controller/lang/de/fwupdater.html";
+                    details.Text = "DUALSENSE / EDGE\nSony bestätigt: DualSense und DualSense Edge lassen sich am Windows-PC mit der offiziellen PlayStation Accessories-App aktualisieren. Auf der Sony-Supportseite findest du den offiziellen Download. Verbinde den Controller nach Möglichkeit per USB und folge den Anweisungen der App. Die App zeigt selbst an, ob ein Update verfügbar ist; diese Drittanbieter-App liest keine Sony-Firmwareversion aus.";
+                    target = "https://www.playstation.com/de-de/support/hardware/accessories/";
                     break;
                 case 1:
                     details.Text = "DUALSHOCK 4\nSony führt den DualShock 4 nicht in der offiziellen Windows-PlayStation-Accessories-App als unterstütztes Firmware-Update-Modell auf. Diese App bietet daher keinen PC-Flash-Vorgang dafür an. Verwende nur offizielle PlayStation-Hilfe und keine zufälligen Firmware-Dateien.";
