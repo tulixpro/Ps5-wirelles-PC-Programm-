@@ -111,3 +111,10 @@ Die App enthält jetzt einen **Xbox Firmware Lab**-Tab mit einem Offline-Protoko
 **Wichtig:** Das ist noch keine installierbare Firmware. Für handelsübliche Xbox-Controller gibt es keine allgemeine, öffentlich unterstützte Schnittstelle zum Installieren beliebiger Drittanbieter-Firmware. Der Lab-Bereich schreibt nichts auf den Controller und spricht keinen Bootloader an. Der Gerätestatus nutzt nur die vorhandene Windows-Geräteerkennung; ein erkannter Controller bedeutet nicht, dass er Firmware-Updates akzeptiert.
 
 Die Architektur und Sicherheitsphasen sind unter [firmware/xbox-firmware-lab.md](firmware/xbox-firmware-lab.md) beschrieben. Ein SHA-256-Hash prüft die Integrität eines Pakets, ersetzt aber keine kryptografische Signatur. Ein echter Updater für eigene, dokumentierte Testhardware benötigt signierte Images, Geräteprüfung, Rollback-Schutz und einen Recovery-Pfad.
+
+
+### Erweiterte Xbox-Profilwerte und Akkuanzeige
+
+Der Controller-Bereich bietet zusätzliche lokale Profilregler für linke/rechte Trigger-Deadzone, Stick-Maximalbereich und Eingabe-Glättung. Diese Werte werden zusammen mit dem ausgewählten Profil auf dem PC gespeichert und in das Offline-Testpaket des Xbox Firmware Lab aufgenommen. Sie werden noch nicht auf einen Xbox-Originalcontroller geschrieben und wirken nicht automatisch in Spielen.
+
+Der Xbox Firmware Lab zeigt nach der Windows-Geräteprüfung außerdem den Status zur Akkuabfrage. In dieser Version wird **kein Akku-Prozentwert erfunden**: Die bestehende Windows-Geräteinventarisierung liefert nicht zuverlässig den Akkustand eines Xbox-Controllers. Ein späterer Akku-Leser muss ein vom konkreten Modell und Verbindungstyp unterstütztes Windows-/HID-/GATT-Batterieinterface verwenden und „nicht verfügbar“ melden, wenn Windows keinen Wert liefert. Der Akku des PCs darf dabei niemals als Controller-Akku ausgegeben werden.
