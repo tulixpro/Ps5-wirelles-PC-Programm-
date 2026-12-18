@@ -97,7 +97,7 @@ internal sealed class MainForm : Form
         _refresh.Text = "Controller aktualisieren";
         StyleButton(_refresh, 185);
         _refresh.Click += async (_, _) => await ScanDevicesAsync();
-        _scanBluetooth.Text = "Bluetooth-Geräte suchen";
+        _scanBluetooth.Text = "12-Sekunden-Bluetooth-Scan";
         StyleButton(_scanBluetooth, 185);
         _scanBluetooth.Click += async (_, _) => await ScanBluetoothAsync();
         actions.Controls.AddRange(new Control[] { settings, test, _refresh, _scanBluetooth });
@@ -107,7 +107,7 @@ internal sealed class MainForm : Form
         _status.Height = 36;
         _status.Font = new Font("Segoe UI", 11, FontStyle.Bold);
         _status.ForeColor = Color.LightGreen;
-        _summary.Text = "Die App nutzt Windows Bluetooth. Für die Suche muss Bluetooth eingeschaltet sein.";
+        _summary.Text = "Bluetooth-Scan läuft direkt in der App. Controller vorher in den Kopplungsmodus versetzen.";
         _summary.Dock = DockStyle.Top;
         _summary.Height = 42;
         _summary.ForeColor = Color.FromArgb(190, 200, 218);
@@ -242,7 +242,7 @@ internal sealed class MainForm : Form
     {
         _scanBluetooth.Enabled = false;
         _pairSelected.Enabled = false;
-        _status.Text = "Suche nach Bluetooth-Geräten …";
+        _status.Text = "Bluetooth scannt 12 Sekunden aktiv nach Geräten …";
         _status.ForeColor = Color.Khaki;
         try
         {
@@ -258,17 +258,17 @@ internal sealed class MainForm : Form
                 _bluetoothDevices.Items.Add(row);
             }
             _bluetoothDevices.EndUpdate();
-            _status.Text = found.Count > 0 ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden" : "Keine koppelbaren Geräte gefunden";
+            _status.Text = found.Count > 0 ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden" : "Kein Gerät gefunden – prüfe Kopplungsmodus und Bluetooth";
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
-                ? "Wähle ein Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Windows führt die Kopplung aus."
-                : "DualSense: Create + PS gedrückt halten, bis die Lichtleiste blinkt. Danach hier erneut suchen oder Windows-Bluetooth öffnen.";
+                ? "Wähle das Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Die Kopplung wird aus dieser App gestartet; Windows kann eine Sicherheitsbestätigung anzeigen."
+                : "DualSense: Create + PS ca. 3–5 Sekunden halten, bis die Lichtleiste blinkt. Scan dauert 12 Sekunden. Bluetooth muss am PC eingeschaltet sein.";
         }
         catch (Exception ex)
         {
             _status.Text = "Bluetooth-Suche nicht möglich";
             _status.ForeColor = Color.Orange;
-            _summary.Text = ex.Message + " Du kannst weiterhin die Windows-Bluetooth-Einstellungen öffnen.";
+            _summary.Text = ex.Message + " Prüfe, ob Bluetooth am PC eingeschaltet ist und der Controller blinkt. Windows-Bluetooth-Einstellungen sind nur eine optionale Diagnose.";
         }
         finally { _scanBluetooth.Enabled = true; _pairSelected.Enabled = true; }
     }
