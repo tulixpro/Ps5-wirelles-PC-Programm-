@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireless Controller Hub · Controller Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#283752;--muted:#aab8cf;--blue:#79aaff;--gold:#ffcc5c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% 0,#1b3155 0,transparent 38%),var(--bg);color:#f4f7ff;font:16px/1.5 system-ui,Segoe UI,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+a{color:var(--blue)}.tag{color:#a7e8ca;border:1px solid #28644d;border-radius:99px;padding:5px 10px;font-size:12px}
+h1{font-size:clamp(28px,5vw,46px);margin:5px 0}h2{margin:0 0 12px}.muted{color:var(--muted)}
+.layout{display:grid;grid-template-columns: minmax(0,1.3fr) minmax(280px,.7fr);gap:18px}
+.card{background:linear-gradient(145deg,#17233a,#10182a);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 45px #0003}
+select,button{background:#1d2b45;color:white;border:1px solid #385071;border-radius:10px;padding:11px 14px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--blue)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.stage{height:390px;display:grid;place-items:center;perspective:900px;overflow:hidden;background:radial-gradient(ellipse,#243b60 0,transparent 65%);border-radius:14px;position:relative}
+.controller{width:390px;height:185px;position:relative;transform:rotateX(17deg) rotateY(-12deg);transform-style:preserve-3d;transition:transform .8s}
+.part{position:absolute;border:2px solid #91a9cb;background:linear-gradient(145deg,#687f9e,#26364f);box-shadow:inset 0 3px 8px #fff3,0 12px 20px #0006;transition:transform .8s,background .2s;cursor:pointer}
+.part:hover,.part.selected{outline:3px solid var(--gold);z-index:5}
+.shell{left:35px;top:48px;width:320px;height:112px;border-radius:42% 42% 35% 35%;background:linear-gradient(145deg,#758aa5,#344862)}
+.grip{top:105px;width:94px;height:80px;border-radius:22px 22px 45px 45px;z-index:-1}.grip.left{left:35px;transform:rotate(22deg)}.grip.right{right:35px;transform:rotate(-22deg)}
+.stick{top:76px;width:43px;height:43px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fb0c5,#26364c 65%)}.stick.l{left:105px}.stick.r{right:105px}
+.dpad{left:63px;top:82px;width:43px;height:43px;border:0;background:linear-gradient(90deg,transparent 32%,#202c40 32% 68%,transparent 68%),linear-gradient(transparent 32%,#202c40 32% 68%,transparent 68%)}
+.buttons{right:63px;top:80px;width:48px;height:48px;border:0;border-radius:50%;background:radial-gradient(circle,#91b7e9,#314c78)}
+.trigger{top:24px;width:90px;height:24px;border-radius:14px;background:#485d79}.trigger.l{left:57px}.trigger.r{right:57px}
+.center{left:178px;top:84px;width:34px;height:34px;border-radius:50%;background:#a9bdd7}
+.exploded .shell{transform:translateZ(-35px) translateY(-10px) scale(1.02)}
+.exploded .grip.left{transform:translate(-45px,45px) rotate(22deg) translateZ(55px)}
+.exploded .grip.right{transform:translate(45px,45px) rotate(-22deg) translateZ(55px)}
+.exploded .stick.l{transform:translate(-28px,-48px) translateZ(70px)}.exploded .stick.r{transform:translate(28px,-48px) translateZ(70px)}
+.exploded .dpad{transform:translate(-45px,45px) translateZ(65px)}.exploded .buttons{transform:translate(45px,45px) translateZ(65px)}
+.exploded .trigger.l{transform:translate(-30px,-48px) translateZ(60px)}.exploded .trigger.r{transform:translate(30px,-48px) translateZ(60px)}
+.exploded .center{transform:translateY(60px) translateZ(70px)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#0d1526;border:1px solid var(--line);padding:12px;border-radius:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#b9c9e2}
+footer{color:var(--muted);font-size:13px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.stage{height:320px}.controller{transform:scale(.8) rotateX(17deg) rotateY(-12deg)}.exploded .controller{transform:scale(.8) rotateX(17deg) rotateY(-12deg)}}
+</style></head>
+<body>
+<header><div><span class="tag">KOSTENLOS · OPEN PROJECT</span><h1>Controller Explorer</h1><div class="muted">Modelle entdecken · Customize · Kompatibilität prüfen</div></div><a href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-">GitHub-Projekt ↗</a></header>
+<main>
+<div class="layout">
+<section class="card"><h2>Controller auswählen</h2>
+<select id="model" aria-label="Controller-Modell">
+<option value="ds4">Sony DualShock 4</option><option value="ds5">Sony DualSense (PS5)</option><option value="xbox">Xbox Wireless Controller</option><option value="switch">Nintendo Switch Pro Controller</option><option value="xinput">Generischer XInput-Controller</option>
+</select>
+<div class="toolbar"><button id="customize">Customize · Teile auseinandernehmen</button><button id="assemble">Zusammenbauen</button><button id="spin">Ansicht drehen</button></div>
+<div class="stage"><div class="controller" id="controller" aria-label="Interaktives Controller-Konzeptmodell">
+<div class="part shell" data-part="Gehäuse" title="Gehäuse"></div><div class="part grip left" data-part="Linker Griff"></div><div class="part grip right" data-part="Rechter Griff"></div><div class="part stick l" data-part="Linker Stick"></div><div class="part stick r" data-part="Rechter Stick"></div><div class="part dpad" data-part="D-Pad"></div><div class="part buttons" data-part="Aktionstasten"></div><div class="part trigger l" data-part="Linker Trigger"></div><div class="part trigger r" data-part="Rechter Trigger"></div><div class="part center" data-part="Mittelteil"></div></div></div>
+<p class="muted" id="selection">Bauteil im Modell anklicken, um es auszuwählen.</p></section>
+<aside class="card"><h2 id="modelTitle">DualShock 4</h2><p class="muted" id="modelDesc">Sony PlayStation 4 Controller · USB und Bluetooth</p>
+<div class="stats"><div class="stat"><strong>Verbindung</strong><br><span id="connection">USB · Bluetooth</span></div><div class="stat"><strong>App-Funktionen</strong><br><span id="features">Pairing-Hilfe, Profile</span></div><div class="stat"><strong>Firmware</strong><br><span>Kein Drittanbieter-Flash</span></div><div class="stat"><strong>Customize</strong><br><span>Konzeptmodell</span></div></div>
+<h3>Komponente</h3><p id="partInfo" class="muted">Wähle ein Teil im Modell.</p>
+<h3>Wichtiger Hinweis</h3><p class="muted">Die 3D-Ansicht ist ein interaktives Konzeptmodell und kein maßstabsgetreues CAD-Modell. Die Seite flasht keine Firmware und ändert keine Controller-Hardware.</p></aside>
+</div>
+<section class="card" style="margin-top:18px"><h2>Kompatibilitätsübersicht</h2><div style="overflow:auto"><table><thead><tr><th>Controller</th><th>USB</th><th>Bluetooth</th><th>Firmware von diesem Projekt</th><th>Customize-Modell</th></tr></thead><tbody>
+<tr><td>DualShock 4</td><td>Erkennung / Pairing-Hilfe</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
+<tr><td>DualSense (PS5)</td><td>Erkennung / Pairing-Hilfe</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
+<tr><td>Xbox Wireless</td><td>Erkennung / Pairing-Hilfe</td><td>modellabhängig</td><td>Nur Offline-Sandbox</td><td>Konzeptansicht</td></tr>
+<tr><td>Switch Pro</td><td>Windows-Erkennung möglich</td><td>Windows-Pairing</td><td>Nicht verfügbar</td><td>Konzeptansicht</td></tr>
+<tr><td>Generisches XInput</td><td>modellabhängig</td><td>modellabhängig</td><td>Nicht verfügbar</td><td>Generisches Konzept</td></tr>
+</tbody></table></div><p class="muted">„Erkennung“ bedeutet Geräteinventar bzw. Pairing-Unterstützung – nicht automatisch Live-Eingabe, Remapping oder Firmware-Steuerung. Funktionen hängen vom Modell, Windows-Treiber und Verbindungstyp ab.</p></section>
+</main><footer>Wireless Controller Hub · Kostenlose Projektübersicht. Keine Firmware-Dateien werden angeboten, solange keine autorisierten, gerätespezifischen und verifizierbaren Images vorliegen.</footer>
+<script>
+const data={
+ds4:{name:"DualShock 4",desc:"Sony PlayStation 4 Controller · USB und Bluetooth",connection:"USB · Bluetooth",features:"Pairing-Hilfe, lokale Profile"},
+ds5:{name:"DualSense (PS5)",desc:"Sony PlayStation 5 Controller · USB und Bluetooth",connection:"USB · Bluetooth",features:"Pairing-Hilfe, lokale Profile"},
+xbox:{name:"Xbox Wireless Controller",desc:"Microsoft Xbox Controller · USB und je nach Modell Bluetooth oder Xbox Wireless",connection:"USB · Bluetooth / Xbox Wireless je nach Modell",features:"Geräteerkennung, lokale Profile"},
+switch:{name:"Nintendo Switch Pro Controller",desc:"Nintendo Controller · USB-C und Bluetooth",connection:"USB-C · Bluetooth",features:"Windows-Geräteerkennung, Pairing-Hilfe"},
+xinput:{name:"Generischer XInput-Controller",desc:"Allgemeines kompatibles Controller-Konzept",connection:"USB / Bluetooth je nach Gerät",features:"Allgemeine Geräteerkennung"}
+};
+const model=document.querySelector("#model"),controller=document.querySelector("#controller");
+model.addEventListener("change",()=>{const d=data[model.value];document.querySelector("#modelTitle").textContent=d.name;document.querySelector("#modelDesc").textContent=d.desc;document.querySelector("#connection").textContent=d.connection;document.querySelector("#features").textContent=d.features;document.querySelector("#selection").textContent="Modell gewechselt. Klicke auf Customize oder ein Bauteil.";document.querySelector("#partInfo").textContent="Wähle ein Teil im Modell.";});
+document.querySelector("#customize").addEventListener("click",()=>controller.classList.add("exploded"));
+document.querySelector("#assemble").addEventListener("click",()=>controller.classList.remove("exploded"));
+document.querySelector("#spin").addEventListener("click",()=>controller.classList.toggle("turned"));
+document.querySelectorAll(".part").forEach(el=>el.addEventListener("click",()=>{document.querySelectorAll(".part").forEach(p=>p.classList.remove("selected"));el.classList.add("selected");const name=el.dataset.part;document.querySelector("#selection").textContent="Ausgewählt: "+name;document.querySelector("#partInfo").textContent=name+" · Konzept-Bauteil. Eine echte Hardware-Kalibrierung ist hier noch nicht verfügbar.";}));
+</script></body></html>
