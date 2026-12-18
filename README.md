@@ -130,3 +130,10 @@ Der neue Tab **Controller Studio** bietet lokale, getrennte Profilbereiche für:
 - **Weitere:** Platzhalter-Profilwerte für Bewegungssteuerung, Reaktionskurve und Tastenwiederholung.
 
 Die Werte werden in `%LOCALAPPDATA%\\WirelessControllerHub\\controller-studio.json` gespeichert. Sie sind derzeit Konfigurationsprofile und wirken nicht direkt auf Xbox-Originalhardware oder in Spielen. Insbesondere können Vibrations- und Bewegungsfunktionen nur dann tatsächlich gesteuert werden, wenn das konkrete Gerät und eine dokumentierte Schnittstelle diese Funktionen unterstützen.
+
+
+## 3D Controller Creator
+
+Der Tab **3D Controller Creator** enthält einen lokalen Controller-Designer mit einer animierten Explosionsansicht. Gehäuse, Akku, Sticks, D-Pad, Aktionstasten, Trigger und Schultertasten lassen sich in der Konzeptansicht auswählen. Entwürfe können mit Farb-, Oberflächen- und Detailgrad-Einstellungen kostenlos lokal gespeichert werden.
+
+Hinweis: Die aktuelle Darstellung ist ein interaktives 3D-Stil-Konzeptmodell, kein maßstabsgetreues CAD-Modell und keine Fertigungsdatei. Gespeicherte Designs verändern keine angeschlossene Controller-Hardware.
