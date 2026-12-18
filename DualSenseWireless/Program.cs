@@ -306,6 +306,14 @@ internal sealed class MainForm : Form
         save.Click += (_, _) => SaveProfile();
         panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.FromArgb(190, 200, 218), Text = "Spielbezogene Profile: Wähle oben ein Spiel, passe Empfindlichkeit, Deadzone, Ziel-Feinsteuerung und Kurve an und speichere das Profil. Die Feinsteuerung verändert nur die Stick-Kurve in der Vorschau. Sie erkennt keine Gegner und zieht das Fadenkreuz nicht automatisch auf Ziele. Für echte Live-Wirkung in Spielen wäre eine Controller-Eingabe-Weiterleitung nötig." });
         panel.Controls.Add(save);
+        var profileActions = new FlowLayoutPanel { Width = 850, Height = 46, WrapContents = false, Margin = new Padding(0, 6, 0, 0) };
+        var exportProfile = MakeButton("Profil exportieren", 175);
+        exportProfile.Click += (_, _) => ExportCurrentProfile();
+        var importProfile = MakeButton("Profil importieren", 175);
+        importProfile.Click += (_, _) => ImportProfile();
+        profileActions.Controls.Add(exportProfile);
+        profileActions.Controls.Add(importProfile);
+        panel.Controls.Add(profileActions);
 
         var note = new Label
         {
@@ -1169,6 +1177,79 @@ internal sealed class MainForm : Form
     {
         var index = combo.Items.IndexOf(value);
         combo.SelectedIndex = index >= 0 ? index : 0;
+    }
+
+    private void ExportCurrentProfile()
+    {
+        var game = string.IsNullOrWhiteSpace(_gameProfile.Text) ? "Allgemein" : _gameProfile.Text;
+        var name = game + " · " + (string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text);
+        var profile = new ControllerProfile(name, _sensitivity.Value, _deadzone.Value, _vibration.Value,
+            _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text, _aimPrecision.Value,
+            _leftTriggerDeadzone.Value, _rightTriggerDeadzone.Value, _outerDeadzone.Value, _responseSmoothing.Value);
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Controller-Profil exportieren",
+            Filter = "Controller-Profil (*.json)|*.json",
+            FileName = "Controller-Profil.json",
+            AddExtension = true,
+            DefaultExt = "json"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
+            MessageBox.Show("Profil wurde exportiert. Du kannst die JSON-Datei sichern oder auf einem anderen PC importieren.",
+                "Profil exportiert", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Profil konnte nicht exportiert werden: " + ex.Message, "Export fehlgeschlagen",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void ImportProfile()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Controller-Profil importieren",
+            Filter = "Controller-Profil (*.json)|*.json|Alle Dateien (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            var imported = JsonSerializer.Deserialize<ControllerProfile>(File.ReadAllText(dialog.FileName));
+            if (imported is null || string.IsNullOrWhiteSpace(imported.Name) || string.IsNullOrWhiteSpace(imported.Curve))
+                throw new InvalidDataException("Die Datei enthält kein gültiges Controller-Profil.");
+            var safeName = imported.Name.Trim();
+            var profile = imported with
+            {
+                Name = safeName,
+                Sensitivity = Math.Clamp(imported.Sensitivity, 1, 10),
+                Deadzone = Math.Clamp(imported.Deadzone, 0, 30),
+                Vibration = Math.Clamp(imported.Vibration, 0, 100),
+                AimPrecision = Math.Clamp(imported.AimPrecision, 0, 100),
+                LeftTriggerDeadzone = Math.Clamp(imported.LeftTriggerDeadzone, 0, 50),
+                RightTriggerDeadzone = Math.Clamp(imported.RightTriggerDeadzone, 0, 50),
+                OuterDeadzone = Math.Clamp(imported.OuterDeadzone, 80, 100),
+                ResponseSmoothing = Math.Clamp(imported.ResponseSmoothing, 0, 100)
+            };
+            _profiles[safeName] = profile;
+            if (!_savedProfile.Items.Contains(safeName)) _savedProfile.Items.Add(safeName);
+            Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
+            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(_profiles, new JsonSerializerOptions { WriteIndented = true }));
+            _savedProfile.SelectedItem = safeName;
+            ApplyProfile(profile);
+            MessageBox.Show($"Profil „{safeName}“ wurde geprüft und importiert.", "Profil importiert",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Diese Datei konnte nicht als Controller-Profil importiert werden. " + ex.Message,
+                "Import fehlgeschlagen", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private void SaveProfile()
