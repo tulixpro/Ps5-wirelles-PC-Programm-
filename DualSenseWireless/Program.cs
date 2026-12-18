@@ -115,8 +115,9 @@ internal sealed class MainForm : Form
         var connectTab = new TabPage("Verbinden") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(20) };
         var personalizeTab = new TabPage("Controller") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var inputTab = new TabPage("Maus & Tastatur") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
-        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab);
-        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab);
+        var firmwareTab = new TabPage("Xbox Firmware Lab") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab);
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfiles(); LoadInputSettings();
@@ -287,6 +288,66 @@ internal sealed class MainForm : Form
         _inputSettingsStatus.ForeColor = Color.Khaki; _inputSettingsStatus.Margin = new Padding(0, 16, 0, 0);
         _inputSettingsStatus.Text = "Diese Werte werden als App-Profil gespeichert. Sie verändern noch nicht die Windows-weite Maus-/Tastatureingabe und werden nicht automatisch in Spiele übertragen.";
         panel.Controls.Add(_inputSettingsStatus); page.Controls.Add(panel);
+    }
+
+    private void BuildFirmwareLabTab(TabPage page)
+    {
+        var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(4) };
+        panel.Controls.Add(SectionLabel("XBOX FIRMWARE LAB · SICHERER ENTWICKLUNGSMODUS"));
+        panel.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.FromArgb(190, 200, 218),
+            Text = "Diese erste Version ist ein lokaler Firmware-Protokoll-Simulator. Handelsübliche Xbox-Controller bieten keinen allgemein unterstützten Weg, beliebige Drittanbieter-Firmware über USB oder Bluetooth zu installieren. Daher werden keine Controller-Firmware geschrieben und keine Bootloader angesprochen."
+        });
+
+        var hardwareStatus = new Label { AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.Khaki, Margin = new Padding(0, 12, 0, 8), Text = "Xbox-Gerätestatus: Noch nicht aktualisiert. Verbinde den Controller per USB oder Bluetooth und aktualisiere die Geräteliste." };
+        var refresh = MakeButton("Xbox-Gerätestatus aktualisieren", 270);
+        refresh.Click += async (_, _) =>
+        {
+            await ScanDevicesAsync();
+            var xboxCount = _devices.Items.Cast<ListViewItem>().Count(item => item.SubItems.Count > 1 && item.SubItems[1].Text.Equals("Xbox", StringComparison.OrdinalIgnoreCase));
+            hardwareStatus.Text = xboxCount > 0
+                ? $"Xbox-Gerätestatus: Windows meldet {xboxCount} Xbox-Gerät(e). Verbindung über USB oder Bluetooth; Firmware-Schreibzugriff ist nicht verfügbar."
+                : "Xbox-Gerätestatus: Kein Xbox-Controller in der Windows-Geräteliste erkannt. Prüfe USB-Kabel, Bluetooth-Kopplung und Windows Gamecontroller.";
+            hardwareStatus.ForeColor = xboxCount > 0 ? Color.LightGreen : Color.Khaki;
+        };
+        panel.Controls.Add(hardwareStatus);
+        panel.Controls.Add(refresh);
+
+        panel.Controls.Add(SectionLabel("SIMULIERTE FIRMWARE-KONFIGURATION"));
+        panel.Controls.Add(new Label { AutoSize = true, ForeColor = Color.White, Text = "Stick-Deadzone und Empfindlichkeit aus dem aktuellen Controller-Profil werden in ein versioniertes Testpaket serialisiert." });
+        var testResult = new Label { AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.FromArgb(190, 200, 218), Text = "Noch kein Protokolltest ausgeführt." };
+        var test = MakeButton("Firmware-Paket sicher simulieren", 270);
+        test.Click += (_, _) =>
+        {
+            try
+            {
+                var config = new XboxFirmwareConfiguration(
+                    ProtocolVersion: 1,
+                    Sensitivity: _sensitivity.Value,
+                    DeadzonePercent: _deadzone.Value,
+                    ResponseCurve: _curve.SelectedItem?.ToString() ?? "Linear",
+                    VibrationPreference: _vibration.Value);
+                var result = XboxFirmwareSandbox.ValidateAndStage(config);
+                testResult.Text = $"SIMULATION ERFOLGREICH · Protokoll v{result.ProtocolVersion}\nPaketgröße: {result.PackageBytes} Byte · SHA-256: {result.Sha256}\nStatus: {result.Status}\nEs wurde ausschließlich lokal im Arbeitsspeicher simuliert. Kein Controller wurde beschrieben.";
+                testResult.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex)
+            {
+                testResult.Text = "Protokolltest fehlgeschlagen: " + ex.Message;
+                testResult.ForeColor = Color.Orange;
+            }
+        };
+        panel.Controls.Add(test);
+        panel.Controls.Add(testResult);
+
+        panel.Controls.Add(SectionLabel("UPDATE-SICHERHEIT"));
+        panel.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.Khaki,
+            Text = "Vor einem echten Firmware-Update wären ein dokumentierter Hardware-Bootloader, ein herstellerspezifisches Format, signierte Firmware, Geräteidentitätsprüfung, Stromausfall-Schutz und ein Wiederherstellungsweg erforderlich. Diese Voraussetzungen liegen für Xbox-Originalcontroller hier nicht vor. USB/Bluetooth-Verbindung allein bedeutet keine Firmware-Schreibberechtigung."
+        });
+        page.Controls.Add(panel);
     }
 
     private void SaveInputSettings()
