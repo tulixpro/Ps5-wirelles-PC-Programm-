@@ -600,6 +600,7 @@ internal sealed class MainForm : Form
         colorPresets.SelectedIndex = 0;
         colorPresets.SelectedIndexChanged += (_, _) =>
         {
+            if (colorPresets.SelectedIndex < 0) return;
             ledColor = colorPresets.Text switch
             {
                 "Violett" => Color.MediumPurple, "Blau" => Color.RoyalBlue, "Rot" => Color.IndianRed,
@@ -679,7 +680,8 @@ internal sealed class MainForm : Form
                 {
                     var modelIndex = model.Items.IndexOf(saved.Model);
                     if (modelIndex >= 0) model.SelectedIndex = modelIndex;
-                    if (ColorTranslator.FromHtml(saved.Color) is Color restored) { ledColor = restored; stage.LedColor = restored; }
+                    var restored = ColorTranslator.FromHtml(saved.Color);
+                    ledColor = restored; stage.LedColor = restored;
                     brightness.Value = Math.Clamp(saved.Brightness, brightness.Minimum, brightness.Maximum);
                     var effectIndex = effect.Items.IndexOf(saved.Effect);
                     if (effectIndex >= 0) effect.SelectedIndex = effectIndex;
