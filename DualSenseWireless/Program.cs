@@ -75,6 +75,7 @@ internal sealed class MainForm : Form
     private readonly TrackBar _keyboardDelay = new() { Minimum = 1, Maximum = 10, Value = 4, TickFrequency = 1, Width = 420 };
     private readonly Label _inputSettingsStatus = new();
     private WorkspaceMode _startupMode;
+    private System.Windows.Forms.Timer? _fadeTimer;
     private string InputSettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "input-settings.json");
 
     private string ProfilePath => Path.Combine(
@@ -118,9 +119,13 @@ internal sealed class MainForm : Form
         Shown += async (_, _) =>
         {
             var targetOpacity = Opacity; Opacity = 0;
-            using var fade = new System.Windows.Forms.Timer { Interval = 15 };
-            fade.Tick += (_, _) => { Opacity = Math.Min(targetOpacity, Opacity + 0.08); if (Opacity >= targetOpacity) fade.Stop(); };
-            fade.Start();
+            _fadeTimer = new System.Windows.Forms.Timer { Interval = 15 };
+            _fadeTimer.Tick += (_, _) =>
+            {
+                Opacity = Math.Min(targetOpacity, Opacity + 0.08);
+                if (Opacity >= targetOpacity) { _fadeTimer.Stop(); _fadeTimer.Dispose(); _fadeTimer = null; }
+            };
+            _fadeTimer.Start();
             await ScanDevicesAsync(); await ScanBluetoothAsync();
         };
     }
