@@ -3,6 +3,7 @@ using System.Management;
 using System.Drawing;
 using System.Text.Json;
 using System.Windows.Forms;
+using Windows.Devices.Enumeration;
 
 namespace DualSenseWireless;
 
@@ -21,7 +22,10 @@ internal sealed class MainForm : Form
     private readonly Label _status = new();
     private readonly Label _summary = new();
     private readonly ListView _devices = new();
+    private readonly ListView _bluetoothDevices = new();
     private readonly Button _refresh = new();
+    private readonly Button _scanBluetooth = new();
+    private readonly Button _pairSelected = new();
     private readonly TrackBar _sensitivity = new() { Minimum = 1, Maximum = 10, Value = 5, TickFrequency = 1, Width = 340 };
     private readonly TrackBar _deadzone = new() { Minimum = 0, Maximum = 30, Value = 8, TickFrequency = 5, Width = 340 };
     private readonly TrackBar _vibration = new() { Minimum = 0, Maximum = 100, Value = 70, TickFrequency = 10, Width = 340 };
@@ -36,8 +40,8 @@ internal sealed class MainForm : Form
     {
         Text = "Wireless Controller Hub";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(800, 620);
-        Size = new Size(980, 740);
+        MinimumSize = new Size(850, 700);
+        Size = new Size(1080, 850);
         BackColor = Color.FromArgb(15, 19, 30);
         ForeColor = Color.White;
         Font = new Font("Segoe UI", 9.5f);
@@ -56,55 +60,198 @@ internal sealed class MainForm : Form
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfile();
-        Shown += async (_, _) => await ScanDevicesAsync();
+        Shown += async (_, _) =>
+        {
+            await ScanDevicesAsync();
+            await ScanBluetoothAsync();
+        };
     }
 
     private void BuildConnectTab(TabPage page)
     {
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, WrapContents = false };
-        var pair = MakeButton("Bluetooth verbinden", 210);
-        pair.Click += (_, _) => OpenTarget("ms-settings:bluetooth");
-        var test = MakeButton("Controller testen", 170);
+        var settings = MakeButton("Bluetooth-Einstellungen", 190);
+        settings.Click += (_, _) => OpenTarget("ms-settings:bluetooth");
+        var test = MakeButton("Controller testen", 155);
         test.Click += (_, _) => OpenTarget("joy.cpl");
-        _refresh.Text = "Geräte suchen";
-        StyleButton(_refresh, 150);
+        _refresh.Text = "Controller aktualisieren";
+        StyleButton(_refresh, 185);
         _refresh.Click += async (_, _) => await ScanDevicesAsync();
-        actions.Controls.Add(pair);
+        _scanBluetooth.Text = "Bluetooth-Geräte suchen";
+        StyleButton(_scanBluetooth, 185);
+        _scanBluetooth.Click += async (_, _) => await ScanBluetoothAsync();
+        actions.Controls.Add(settings);
         actions.Controls.Add(test);
         actions.Controls.Add(_refresh);
+        actions.Controls.Add(_scanBluetooth);
 
         _status.Text = "Bereit";
         _status.Dock = DockStyle.Top;
-        _status.Height = 40;
+        _status.Height = 36;
         _status.Font = new Font("Segoe UI", 11, FontStyle.Bold);
         _status.ForeColor = Color.LightGreen;
-        _summary.Text = "Kopple deinen Controller über Windows Bluetooth. Danach wird er hier angezeigt.";
+        _summary.Text = "Die App nutzt Windows Bluetooth. Für die Suche muss Bluetooth eingeschaltet sein.";
         _summary.Dock = DockStyle.Top;
-        _summary.Height = 54;
+        _summary.Height = 42;
         _summary.ForeColor = Color.FromArgb(190, 200, 218);
 
+        var bluetoothTitle = new Label
+        {
+            Text = "BLUETOOTH-GERÄTE IN REICHWEITE (KOPPLUNG)",
+            Dock = DockStyle.Top,
+            Height = 28,
+            ForeColor = Color.FromArgb(126, 177, 255),
+            Font = new Font("Segoe UI", 10, FontStyle.Bold),
+            Padding = new Padding(0, 5, 0, 0)
+        };
+
+        _bluetoothDevices.Dock = DockStyle.Top;
+        _bluetoothDevices.Height = 165;
+        ConfigureList(_bluetoothDevices);
+        _bluetoothDevices.Columns.Add("Gerät", 260);
+        _bluetoothDevices.Columns.Add("Status", 150);
+        _bluetoothDevices.Columns.Add("Windows-Geräte-ID", 480);
+
+        var pairingActions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, WrapContents = false, Padding = new Padding(0, 5, 0, 0) };
+        _pairSelected.Text = "Ausgewähltes Gerät koppeln";
+        StyleButton(_pairSelected, 230);
+        _pairSelected.Click += async (_, _) => await PairSelectedDeviceAsync();
+        pairingActions.Controls.Add(_pairSelected);
+
+        var connectedTitle = new Label
+        {
+            Text = "VON WINDOWS ERKANNTE CONTROLLER",
+            Dock = DockStyle.Top,
+            Height = 28,
+            ForeColor = Color.FromArgb(126, 177, 255),
+            Font = new Font("Segoe UI", 10, FontStyle.Bold),
+            Padding = new Padding(0, 5, 0, 0)
+        };
+
         _devices.Dock = DockStyle.Fill;
-        _devices.View = View.Details;
-        _devices.FullRowSelect = true;
-        _devices.GridLines = true;
-        _devices.BackColor = Color.FromArgb(26, 34, 50);
-        _devices.ForeColor = Color.White;
-        _devices.BorderStyle = BorderStyle.None;
+        ConfigureList(_devices);
         _devices.Columns.Add("Controller / Gerät", 280);
         _devices.Columns.Add("Verbindung", 150);
         _devices.Columns.Add("Geräte-ID", 390);
 
         var help = new Label
         {
-            Dock = DockStyle.Bottom, Height = 120, ForeColor = Color.FromArgb(190, 200, 218),
-            Text = "SO GEHT'S\n1. „Bluetooth verbinden“ anklicken und Bluetooth einschalten.\n2. Controller laut Hersteller in den Kopplungsmodus versetzen.\n3. In Windows „Gerät hinzufügen“ → „Bluetooth“ wählen.\n4. Controller auswählen und danach hier „Geräte suchen“ drücken.",
-            Padding = new Padding(0, 12, 0, 0)
+            Dock = DockStyle.Bottom, Height = 74, ForeColor = Color.FromArgb(190, 200, 218),
+            Text = "Tipp: Versetze deinen Controller zuerst in den Bluetooth-Kopplungsmodus. Wähle ihn dann oben aus. Windows kann eine Bestätigung anzeigen.",
+            Padding = new Padding(0, 10, 0, 0)
         };
+
         page.Controls.Add(_devices);
         page.Controls.Add(help);
+        page.Controls.Add(connectedTitle);
+        page.Controls.Add(pairingActions);
+        page.Controls.Add(_bluetoothDevices);
+        page.Controls.Add(bluetoothTitle);
         page.Controls.Add(_summary);
         page.Controls.Add(_status);
         page.Controls.Add(actions);
+    }
+
+    private static void ConfigureList(ListView list)
+    {
+        list.View = View.Details;
+        list.FullRowSelect = true;
+        list.GridLines = true;
+        list.HideSelection = false;
+        list.BackColor = Color.FromArgb(26, 34, 50);
+        list.ForeColor = Color.White;
+        list.BorderStyle = BorderStyle.None;
+    }
+
+    private async Task ScanBluetoothAsync()
+    {
+        _scanBluetooth.Enabled = false;
+        _pairSelected.Enabled = false;
+        _status.Text = "Suche nach Bluetooth-Geräten …";
+        _status.ForeColor = Color.Khaki;
+
+        try
+        {
+            var found = await BluetoothPairingService.FindUnpairedDevicesAsync();
+            _bluetoothDevices.BeginUpdate();
+            _bluetoothDevices.Items.Clear();
+
+            foreach (var device in found)
+            {
+                var row = new ListViewItem(string.IsNullOrWhiteSpace(device.Name) ? "(Unbenanntes Gerät)" : device.Name);
+                row.SubItems.Add(device.Pairing.CanPair ? "Koppelbar" : "Nicht verfügbar");
+                row.SubItems.Add(device.Id);
+                row.Tag = device;
+                _bluetoothDevices.Items.Add(row);
+            }
+
+            _bluetoothDevices.EndUpdate();
+            _status.Text = found.Count > 0
+                ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden"
+                : "Keine koppelbaren Geräte gefunden";
+            _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
+            _summary.Text = found.Count > 0
+                ? "Wähle ein Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Windows führt die Kopplung aus."
+                : "Controller in den Kopplungsmodus versetzen, Bluetooth prüfen und erneut suchen.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "Bluetooth-Suche nicht möglich";
+            _status.ForeColor = Color.Orange;
+            _summary.Text = ex.Message + " Du kannst weiterhin die Windows-Bluetooth-Einstellungen öffnen.";
+        }
+        finally
+        {
+            _scanBluetooth.Enabled = true;
+            _pairSelected.Enabled = true;
+        }
+    }
+
+    private async Task PairSelectedDeviceAsync()
+    {
+        if (_bluetoothDevices.SelectedItems.Count == 0)
+        {
+            MessageBox.Show("Bitte wähle zuerst ein Bluetooth-Gerät aus der Liste aus.", "Kein Gerät ausgewählt", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        if (_bluetoothDevices.SelectedItems[0].Tag is not DeviceInformation device)
+        {
+            MessageBox.Show("Die Geräteinformationen sind nicht mehr verfügbar. Bitte suche erneut.", "Gerät nicht verfügbar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        _pairSelected.Enabled = false;
+        _status.Text = $"Kopplung wird gestartet: {device.Name}";
+        _status.ForeColor = Color.Khaki;
+
+        try
+        {
+            var result = await BluetoothPairingService.PairAsync(device);
+            var success = result.Status.ToString() is "Paired" or "AlreadyPaired";
+            _status.Text = success ? $"Gekoppelt: {device.Name}" : $"Kopplung: {result.Status}";
+            _status.ForeColor = success ? Color.LightGreen : Color.Orange;
+            MessageBox.Show(
+                success
+                    ? $"„{device.Name}“ wurde mit Windows gekoppelt. Falls nötig, verbinde den Controller anschließend über Windows oder starte eine neue Gerätesuche."
+                    : $"Windows konnte das Gerät nicht koppeln. Status: {result.Status}",
+                "Bluetooth-Kopplung",
+                MessageBoxButtons.OK,
+                success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+
+            await ScanDevicesAsync();
+            await ScanBluetoothAsync();
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "Kopplung fehlgeschlagen";
+            _status.ForeColor = Color.Orange;
+            MessageBox.Show("Windows konnte das Gerät nicht koppeln.\n\n" + ex.Message, "Bluetooth-Kopplung", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _pairSelected.Enabled = true;
+        }
     }
 
     private void BuildPersonalizeTab(TabPage page)
@@ -158,29 +305,39 @@ internal sealed class MainForm : Form
     private static void OpenTarget(string target)
     {
         try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show("Windows konnte die Bluetooth-/Controller-Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private async Task ScanDevicesAsync()
     {
-        _refresh.Enabled = false; _status.Text = "Suche nach verbundenen Controllern …"; _status.ForeColor = Color.Khaki;
+        _refresh.Enabled = false;
+        _status.Text = "Suche nach von Windows erkannten Controllern …";
+        _status.ForeColor = Color.Khaki;
         try
         {
             var found = await Task.Run(FindControllers);
-            _devices.BeginUpdate(); _devices.Items.Clear();
+            _devices.BeginUpdate();
+            _devices.Items.Clear();
             foreach (var item in found)
             {
                 var row = new ListViewItem(item.Name);
-                row.SubItems.Add(item.Connection); row.SubItems.Add(item.Id); _devices.Items.Add(row);
+                row.SubItems.Add(item.Connection);
+                row.SubItems.Add(item.Id);
+                _devices.Items.Add(row);
             }
             _devices.EndUpdate();
-            _status.Text = found.Count > 0 ? $"{found.Count} passendes Gerät gefunden" : "Noch kein Controller erkannt";
+            _status.Text = found.Count > 0 ? $"{found.Count} passendes Gerät von Windows erkannt" : "Noch kein Controller erkannt";
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
                 ? "Windows erkennt die Geräte unten. Die Kompatibilität in Spielen hängt vom Controller und Spiel ab."
-                : "Kopple zuerst einen Controller über „Bluetooth verbinden“ und starte danach eine neue Suche.";
+                : "Kopple zuerst einen Controller und starte danach eine neue Suche.";
         }
-        catch (Exception ex) { _status.Text = "Gerätesuche fehlgeschlagen"; _status.ForeColor = Color.Orange; _summary.Text = ex.Message; }
+        catch (Exception ex)
+        {
+            _status.Text = "Gerätesuche fehlgeschlagen";
+            _status.ForeColor = Color.Orange;
+            _summary.Text = ex.Message;
+        }
         finally { _refresh.Enabled = true; }
     }
 
