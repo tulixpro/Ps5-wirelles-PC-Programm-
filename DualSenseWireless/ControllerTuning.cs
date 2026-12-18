@@ -13,11 +13,12 @@ internal enum StickCurve
 /// </summary>
 internal static class ControllerTuning
 {
-    public static double TransformAxis(double input, double deadzone, int sensitivity, StickCurve curve)
+    public static double TransformAxis(double input, double deadzone, int sensitivity, StickCurve curve, int aimPrecision = 0)
     {
         input = Math.Clamp(input, -1.0, 1.0);
         deadzone = Math.Clamp(deadzone, 0.0, 0.95);
         sensitivity = Math.Clamp(sensitivity, 1, 10);
+        aimPrecision = Math.Clamp(aimPrecision, 0, 100);
 
         var magnitude = Math.Abs(input);
         if (magnitude <= deadzone)
@@ -32,7 +33,9 @@ internal static class ControllerTuning
         };
 
         var sensitivityMultiplier = 0.5 + (sensitivity * 0.15);
-        var output = Math.Pow(normalized, exponent) * sensitivityMultiplier;
+        // Higher precision keeps small stick movements finer; this is curve shaping, not target tracking.
+        var precisionExponent = 1.0 + (aimPrecision / 100.0);
+        var output = Math.Pow(Math.Pow(normalized, exponent), precisionExponent) * sensitivityMultiplier;
         return Math.CopySign(Math.Clamp(output, 0.0, 1.0), input);
     }
 }
