@@ -58,10 +58,19 @@ internal sealed class MainForm : Form
         Font = new Font("Segoe UI", 9.5f);
 
         var header = new System.Windows.Forms.Panel { Dock = DockStyle.Top, Height = 108, Padding = new Padding(26, 17, 24, 10), BackColor = Color.FromArgb(21, 28, 43) };
-        header.Controls.Add(new Label { Text = "WIRELESS CONTROLLER HUB", Dock = DockStyle.Top, Height = 38, Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
-        header.Controls.Add(new Label { Text = "Bluetooth · Controller-Profile · Stick-Tuning · Windows 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
+        header.Controls.Add(new Label { Text = "WIRELESS CONTROLLER HUB", Dock = DockStyle.Top, Height = 42, Font = new Font("Segoe UI", 21, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
+        header.Controls.Add(new Label { Text = "GAMING SETUP  /  BLUETOOTH  /  CONTROLLER PROFILES  ·  WINDOWS 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
 
-        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7) };
+        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7), DrawMode = TabDrawMode.OwnerDrawFixed, ItemSize = new Size(148, 36), SizeMode = TabSizeMode.Fixed, BackColor = BackColor };
+        tabs.DrawItem += (_, e) =>
+        {
+            var selected = e.Index == tabs.SelectedIndex;
+            using var brush = new SolidBrush(selected ? Color.FromArgb(38, 58, 88) : Color.FromArgb(20, 27, 41));
+            e.Graphics.FillRectangle(brush, e.Bounds);
+            TextRenderer.DrawText(e.Graphics, tabs.TabPages[e.Index].Text, new Font("Segoe UI", 9.5f, selected ? FontStyle.Bold : FontStyle.Regular),
+                e.Bounds, selected ? Color.FromArgb(126, 177, 255) : Color.FromArgb(190, 200, 218),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        };
         var connectTab = new TabPage("Verbinden") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(20) };
         var personalizeTab = new TabPage("Personalisieren") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         tabs.TabPages.Add(connectTab);
@@ -103,7 +112,7 @@ internal sealed class MainForm : Form
         _summary.Height = 42;
         _summary.ForeColor = Color.FromArgb(190, 200, 218);
 
-        var bluetoothTitle = SectionLabel("BLUETOOTH-GERÄTE IN REICHWEITE (KOPPLUNG)");
+        var bluetoothTitle = SectionLabel("BLUETOOTH-SCAN  /  KOPPLUNGSBEREITE GERÄTE");
         bluetoothTitle.Dock = DockStyle.Top;
         bluetoothTitle.Height = 30;
         _bluetoothDevices.Dock = DockStyle.Top;
@@ -119,7 +128,7 @@ internal sealed class MainForm : Form
         _pairSelected.Click += async (_, _) => await PairSelectedDeviceAsync();
         pairingActions.Controls.Add(_pairSelected);
 
-        var connectedTitle = SectionLabel("VON WINDOWS ERKANNTE CONTROLLER");
+        var connectedTitle = SectionLabel("ERKANNTE GAMECONTROLLER  /  WINDOWS");
         connectedTitle.Dock = DockStyle.Top;
         connectedTitle.Height = 30;
         _devices.Dock = DockStyle.Fill;
@@ -253,7 +262,7 @@ internal sealed class MainForm : Form
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
                 ? "Wähle ein Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Windows führt die Kopplung aus."
-                : "Controller in den Kopplungsmodus versetzen, Bluetooth prüfen und erneut suchen.";
+                : "DualSense: Create + PS gedrückt halten, bis die Lichtleiste blinkt. Danach hier erneut suchen oder Windows-Bluetooth öffnen.";
         }
         catch (Exception ex)
         {
@@ -353,7 +362,7 @@ internal sealed class MainForm : Form
     private static bool LooksLikeController(string name, string id)
     {
         var value = name + " " + id;
-        string[] terms = { "gamepad", "game controller", "wireless controller", "dualsense", "dualshock", "xbox", "xinput", "8bitdo", "pro controller", "steam controller", "joy-con", "controller", "joystick", "hid-compliant game" };
+        string[] terms = { "gamepad", "game controller", "wireless controller", "dualsense", "dualshock", "xbox", "xinput", "8bitdo", "pro controller", "steam controller", "joy-con", "joystick" };
         return terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
     }
 
