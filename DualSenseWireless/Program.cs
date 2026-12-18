@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Management;
-using System.Drawing;
+using System.Drawing;\nusing System.Drawing.Drawing2D;
 using System.Text.Json;
 using System.Windows.Forms;
 using Windows.Devices.Enumeration;
@@ -121,8 +121,9 @@ internal sealed class MainForm : Form
         var inputTab = new TabPage("Maus & Tastatur") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var firmwareTab = new TabPage("Xbox Firmware Lab") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var studioTab = new TabPage("Controller Studio") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
-        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab);
-        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab);
+        var creatorTab = new TabPage("3D Controller Creator") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(16) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab); tabs.TabPages.Add(creatorTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab); BuildControllerCreatorTab(creatorTab);
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfiles(); LoadInputSettings();
@@ -399,6 +400,129 @@ internal sealed class MainForm : Form
         footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);
         root.Controls.Add(sections); root.Controls.Add(footer); root.Controls.Add(intro);
         page.Controls.Add(root);
+    }
+
+    private void BuildControllerCreatorTab(TabPage page)
+    {
+        var root = new Panel { Dock = DockStyle.Fill };
+        var heading = new Label { Dock = DockStyle.Top, Height = 48, Text = "3D CONTROLLER CREATOR  ·  Baue deinen virtuellen Controller", Font = new Font("Segoe UI", 15, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) };
+        var stage = new Panel { Dock = DockStyle.Top, Height = 390, BackColor = Color.FromArgb(10, 14, 24), BorderStyle = BorderStyle.FixedSingle };
+        var tools = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, WrapContents = false, Padding = new Padding(0, 5, 0, 0) };
+        var explode = MakeButton("Bauteile auseinandernehmen", 230);
+        var assemble = MakeButton("Zusammenbauen", 155);
+        var create = MakeButton("Neuer Entwurf", 140);
+        tools.Controls.AddRange(new Control[] { explode, assemble, create });
+        var lower = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
+        var selectedTitle = new Label { Dock = DockStyle.Top, Height = 30, Text = "Bauteil auswählen", ForeColor = Color.FromArgb(126, 177, 255), Font = new Font("Segoe UI", 12, FontStyle.Bold) };
+        var description = new Label { Dock = DockStyle.Top, Height = 34, Text = "Klicke im Modell auf Gehäuse, Sticks, D-Pad, Tasten, Trigger oder Akku.", ForeColor = Color.FromArgb(190, 200, 218) };
+        var options = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 82, WrapContents = false };
+        var color = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+        color.Items.AddRange(new object[] { "Mitternacht", "Graphit", "Weiß", "Rot", "Blau", "Violett", "Mint" }); color.SelectedIndex = 0;
+        var finish = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+        finish.Items.AddRange(new object[] { "Matt", "Glänzend", "Metallisch" }); finish.SelectedIndex = 0;
+        var detail = new TrackBar { Minimum = 0, Maximum = 100, Value = 50, TickFrequency = 10, Width = 220 };
+        options.Controls.Add(new Label { Text = "Farbe", AutoSize = true, ForeColor = Color.White, Padding = new Padding(0, 9, 0, 0) });
+        options.Controls.Add(color); options.Controls.Add(new Label { Text = "Oberfläche", AutoSize = true, ForeColor = Color.White, Padding = new Padding(10, 9, 0, 0) });
+        options.Controls.Add(finish); options.Controls.Add(new Label { Text = "Detailgrad", AutoSize = true, ForeColor = Color.White, Padding = new Padding(10, 9, 0, 0) }); options.Controls.Add(detail);
+        var saveRow = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, WrapContents = false };
+        var name = new TextBox { Width = 230, Text = "Mein Controller", Font = new Font("Segoe UI", 10) };
+        var save = MakeButton("Entwurf kostenlos speichern", 225);
+        var status = new Label { AutoSize = true, ForeColor = Color.FromArgb(190, 200, 218), Padding = new Padding(10, 10, 0, 0), Text = "Noch kein Entwurf gespeichert." };
+        saveRow.Controls.AddRange(new Control[] { name, save, status });
+        lower.Controls.Add(options); lower.Controls.Add(description); lower.Controls.Add(selectedTitle);
+        var selectedPart = "Gehäuse";
+        var explodeAmount = 0f;
+        var partHits = new Dictionary<string, Rectangle>();
+        Color shellColor = Color.FromArgb(65, 92, 130);
+        Color accentColor = Color.FromArgb(126, 177, 255);
+        var animation = new System.Windows.Forms.Timer { Interval = 16 };
+        animation.Tick += (_, _) =>
+        {
+            explodeAmount = Math.Min(1f, explodeAmount + 0.045f);
+            stage.Invalidate();
+            if (explodeAmount >= 1f) animation.Stop();
+        };
+        void BeginExplode() { animation.Stop(); explodeAmount = 0; animation.Start(); }
+        void DrawPart(Graphics g, string key, Rectangle bounds, Color baseColor, int dx, int dy, bool round = false)
+        {
+            var r = new Rectangle(bounds.X + dx, bounds.Y + dy, bounds.Width, bounds.Height);
+            partHits[key] = r;
+            using var brush = new LinearGradientBrush(r, ControlPaint.Light(baseColor, 0.28f), ControlPaint.Dark(baseColor, 0.25f), 55f);
+            using var pen = new Pen(selectedPart == key ? Color.FromArgb(255, 204, 92) : Color.FromArgb(125, 160, 205), selectedPart == key ? 3f : 1.4f);
+            if (round) { g.FillEllipse(brush, r); g.DrawEllipse(pen, r); }
+            else { g.FillRoundedRectangle(brush, r, 18); g.DrawRoundedRectangle(pen, r, 18); }
+            using var font = new Font("Segoe UI", 8, FontStyle.Bold);
+            var labelRect = new Rectangle(r.X - 12, r.Bottom + 2, r.Width + 24, 18);
+            g.DrawString(key, font, Brushes.Gainsboro, labelRect, new StringFormat { Alignment = StringAlignment.Center });
+        }
+        stage.Paint += (_, e) =>
+        {
+            var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(stage.BackColor); partHits.Clear();
+            using var titleFont = new Font("Segoe UI", 9, FontStyle.Bold);
+            g.DrawString(explodeAmount > 0.05f ? "EXPLODED VIEW  ·  Bauteile anklicken" : "3D-ANSICHT  ·  Bauteile anklicken", titleFont, Brushes.LightSteelBlue, 18, 12);
+            var cx = stage.ClientSize.Width / 2; var cy = 160;
+            using (var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillEllipse(shadow, cx - 250, cy + 112, 500, 48);
+            int spread = (int)(explodeAmount * 76);
+            // 3D-style layered controller assembly, rendered locally without external model assets.
+            DrawPart(g, "Gehäuse", new Rectangle(cx - 220, cy - 55, 440, 145), shellColor, 0, 0);
+            DrawPart(g, "Akku", new Rectangle(cx - 55, cy + 8, 110, 42), Color.FromArgb(72, 82, 98), 0, spread);
+            DrawPart(g, "Linker Stick", new Rectangle(cx - 132, cy - 22, 52, 52), Color.FromArgb(90, 105, 125), -spread, -spread, true);
+            DrawPart(g, "Rechter Stick", new Rectangle(cx + 80, cy - 22, 52, 52), Color.FromArgb(90, 105, 125), spread, -spread, true);
+            DrawPart(g, "D-Pad", new Rectangle(cx - 185, cy + 2, 52, 48), Color.FromArgb(42, 48, 60), -spread, spread);
+            DrawPart(g, "Aktionstasten", new Rectangle(cx + 135, cy + 2, 62, 48), Color.FromArgb(44, 80, 145), spread, spread);
+            DrawPart(g, "Trigger", new Rectangle(cx - 170, cy - 78, 105, 24), Color.FromArgb(76, 89, 110), -spread, -spread);
+            DrawPart(g, "Schultertasten", new Rectangle(cx + 65, cy - 78, 105, 24), Color.FromArgb(76, 89, 110), spread, -spread);
+            using var small = new Font("Segoe UI", 8);
+            g.DrawString("Ansicht ist ein interaktives 3D-Stil-Konzeptmodell – kein maßstabsgetreues CAD-Modell.", small, Brushes.Gray, 18, stage.Height - 24);
+        };
+        stage.MouseClick += (_, e) =>
+        {
+            foreach (var hit in partHits)
+                if (hit.Value.Contains(e.Location))
+                {
+                    selectedPart = hit.Key; selectedTitle.Text = "Ausgewählt: " + selectedPart;
+                    description.Text = "Passe das Erscheinungsbild dieses Bauteils an. Die Auswahl wird im Entwurf gespeichert.";
+                    stage.Invalidate(); break;
+                }
+        };
+        color.SelectedIndexChanged += (_, _) =>
+        {
+            shellColor = color.Text switch
+            {
+                "Graphit" => Color.FromArgb(58, 64, 76), "Weiß" => Color.FromArgb(195, 205, 218),
+                "Rot" => Color.FromArgb(150, 45, 55), "Blau" => Color.FromArgb(42, 86, 155),
+                "Violett" => Color.FromArgb(100, 65, 145), "Mint" => Color.FromArgb(70, 140, 125),
+                _ => Color.FromArgb(65, 92, 130)
+            };
+            stage.Invalidate();
+        };
+        explode.Click += (_, _) => BeginExplode();
+        assemble.Click += (_, _) => { animation.Stop(); explodeAmount = 0; stage.Invalidate(); };
+        create.Click += (_, _) =>
+        {
+            name.Text = "Mein Controller " + DateTime.Now.ToString("HHmm");
+            selectedPart = "Gehäuse"; color.SelectedIndex = 0; finish.SelectedIndex = 0; detail.Value = 50;
+            selectedTitle.Text = "Bauteil auswählen"; explodeAmount = 0; stage.Invalidate();
+            status.Text = "Neuer Entwurf bereit.";
+        };
+        var savePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "controller-designs.json");
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(savePath)!);
+                var designs = File.Exists(savePath) ? JsonSerializer.Deserialize<List<ControllerDesign>>(File.ReadAllText(savePath)) ?? new() : new();
+                designs.RemoveAll(x => string.Equals(x.Name, name.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+                designs.Add(new ControllerDesign(string.IsNullOrWhiteSpace(name.Text) ? "Mein Controller" : name.Text.Trim(), color.Text, finish.Text, detail.Value, DateTimeOffset.Now));
+                File.WriteAllText(savePath, JsonSerializer.Serialize(designs, new JsonSerializerOptions { WriteIndented = true }));
+                status.Text = "Entwurf lokal gespeichert · " + designs.Count + " Design(s)."; status.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex) { status.Text = "Speichern fehlgeschlagen: " + ex.Message; status.ForeColor = Color.Orange; }
+        };
+        root.Controls.Add(lower); root.Controls.Add(stage); root.Controls.Add(tools); root.Controls.Add(heading); root.Controls.Add(saveRow);
+        page.Controls.Add(root);
+        stage.Invalidate();
     }
 
     private void BuildFirmwareLabTab(TabPage page)
@@ -813,7 +937,7 @@ internal sealed class MainForm : Form
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
+    private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, DateTimeOffset SavedAt);\n    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
         string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0,
         int LeftTriggerDeadzone = 5, int RightTriggerDeadzone = 5, int OuterDeadzone = 100, int ResponseSmoothing = 0);
