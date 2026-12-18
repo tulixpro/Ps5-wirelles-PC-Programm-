@@ -497,7 +497,10 @@ internal sealed class MainForm : Form
                 "Rot" => Color.FromArgb(150, 45, 55), "Blau" => Color.FromArgb(42, 86, 155),
                 "Violett" => Color.FromArgb(100, 65, 145), "Mint" => Color.FromArgb(70, 140, 125),
                 _ => Color.FromArgb(65, 92, 130)
-            };\n            partColors[selectedPart] = shellColor;\n            partColorNames[selectedPart] = color.Text;\n            stage.Invalidate();
+            };
+            partColors[selectedPart] = shellColor;
+            partColorNames[selectedPart] = color.Text;
+            stage.Invalidate();
         };
         explode.Click += (_, _) => BeginExplode();
         assemble.Click += (_, _) => { animation.Stop(); explodeAmount = 0; stage.Invalidate(); };
