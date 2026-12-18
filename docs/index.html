@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wireless Controller Hub · 3D Studio</title>
+<title>Controller Hub CE · Firmware & 3D Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#050506;--panel:#101012;--panel2:#17171a;--line:#303035;--muted:#a5a5ad;--accent:#d8d8df;--gold:#e5c477}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#25252a 0,transparent 55%),var(--bg);color:#f5f5f7;font:15px/1.5 system-ui,Segoe UI,sans-serif}
@@ -16,12 +16,72 @@ select,button{background:#202024;color:#f5f5f7;border:1px solid #494950;border-r
 #partInfo{min-height:80px}.notice{font-size:13px;color:#aaa;border-left:2px solid #777;padding-left:12px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #303035;vertical-align:top}th{color:#ddd}footer{color:#888;font-size:12px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.stage{height:390px}}
+
+:root{--glow:#7c9dff;--mint:#66f0c2;--pink:#bd8cff}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 8%,#26345b66 0,transparent 34%),radial-gradient(ellipse at 90% 30%,#3b1e5660 0,transparent 32%),#07080d}
+header{position:relative;z-index:2}
+header:before{content:"";position:absolute;inset:0 10%;background:linear-gradient(90deg,transparent,#7396ff18,transparent);filter:blur(28px);pointer-events:none}
+.tag{border-color:#6179c8;color:#c5d4ff;background:#17213a88}
+h1{background:linear-gradient(100deg,#fff 10%,#a9c1ff 45%,#b5ffe8 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease;backdrop-filter:blur(12px)}
+.card:hover{transform:translateY(-3px);border-color:#6578b4;box-shadow:0 20px 60px #253d7a35}
+button,.action{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+button:hover,.action:hover{transform:translateY(-2px);box-shadow:0 0 24px #7899ff3a}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border-radius:10px;border:1px solid #7188d2;background:linear-gradient(110deg,#263a70,#202b45);color:#fff;font-weight:650;text-decoration:none}
+.action.secondary{background:#171a24;border-color:#444d68}
+.hero{position:relative;overflow:hidden;margin:12px 0 18px;padding:30px;border-radius:20px;border:1px solid #485477;background:linear-gradient(120deg,#151d32ee,#12101eee 65%,#1d1530ee);box-shadow:0 25px 80px #0008}
+.hero:after{content:"";position:absolute;width:330px;height:330px;right:-100px;top:-180px;border-radius:50%;background:radial-gradient(circle,#82a2ff55,transparent 68%);animation:floatGlow 7s ease-in-out infinite alternate;pointer-events:none}
+.hero h2{font-size:clamp(25px,4vw,38px);letter-spacing:-.8px}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#a8c1ff;font-weight:750}
+.firmware-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}
+.firmware-card{position:relative;overflow:hidden;border:1px solid #343b54;border-radius:15px;padding:18px;background:linear-gradient(145deg,#191d2b,#101117)}
+.firmware-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#8ba8ff,#65eac8)}
+.firmware-card h3{font-size:18px}
+.firmware-card p{color:#aeb5c8;font-size:13px}
+.pill{display:inline-block;border:1px solid #414a68;border-radius:99px;padding:4px 8px;color:#b9c9ff;font-size:11px;margin:0 5px 8px 0}
+.download-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.download-banner h2{margin-bottom:5px}
+.smallprint{font-size:12px;color:#929bad;max-width:740px}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+#view{filter:drop-shadow(0 20px 28px #0008)}
+@keyframes floatGlow{from{transform:translate(-20px,12px) scale(.9)}to{transform:translate(-70px,65px) scale(1.2)}}
+@media(max-width:720px){.firmware-grid{grid-template-columns:1fr}.hero{padding:22px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
-<header><div><span class="tag">OPEN PROJECT · 3D STUDIO</span><h1>Controller Explorer</h1><div class="muted">Echte 3D-Szene · Bauteile auswählen · Modell drehen und zerlegen</div></div><a href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-">GitHub-Projekt ↗</a></header>
+<header><div><span class="tag">COMMUNITY EDITION · VERSION 1.0.0</span><h1>Controller Hub</h1><div class="muted">Firmware-Hilfe · Controller-Wissen · interaktives 3D-Studio</div></div><nav class="toolbar"><a class="action secondary" href="#firmware">Firmware</a><a class="action secondary" href="#download">Download</a><a href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-">GitHub ↗</a></nav></header>
 <main>
+
+<section class="hero reveal">
+ <div class="eyebrow">YOUR CONTROLLER COMMAND CENTER</div>
+ <h2>Mehr Kontrolle. Mehr Überblick. Ein Hub.</h2>
+ <p class="muted">Offizielle Update-Wege für bekannte Controller, ein Downloadbereich für die Windows-App und ein interaktives 3D-Studio – alles an einem Ort.</p>
+ <div class="toolbar"><a class="action" href="#firmware">Firmware-Updates ansehen ↓</a><a class="action secondary" href="#download">Windows-App herunterladen ↓</a></div>
+</section>
+<section class="card reveal" id="download" style="margin-bottom:16px">
+ <div class="download-banner">
+  <div><span class="eyebrow">DESKTOP APP · WINDOWS 10 / 11</span><h2>Controller Hub Community Edition</h2><p class="muted">Version 1.0.0 · Windows x64 · Profile, Bluetooth-Hilfe und 3D-/LED-Vorschau</p></div>
+  <a class="action" href="https://github.com/tulixpro/Ps5-wirelles-PC-Programm-/actions/workflows/build-windows.yml">Windows-Version & Build herunterladen ↗</a>
+ </div>
+ <p class="smallprint">Öffne den neuesten erfolgreichen „Build Windows app“-Lauf und lade unter „Artifacts“ die Datei „DualSenseWireless-Windows-x64“ herunter. Falls noch kein erfolgreicher Lauf vorhanden ist, warte auf den Abschluss des Builds. Lade nur Dateien aus diesem offiziellen Projekt herunter.</p>
+</section>
+<section class="card reveal" id="firmware" style="margin-bottom:16px">
+ <span class="eyebrow">OFFICIAL FIRMWARE CENTER</span><h2>Controller-Firmware & Update-Anleitungen</h2>
+ <p class="muted">Wähle deinen Controller. Die Aktualisierung selbst läuft über das jeweilige Herstellerprogramm oder die Konsole – diese Website verteilt keine veränderten Firmware-Dateien.</p>
+ <div class="firmware-grid">
+  <article class="firmware-card"><span class="pill">SONY · PC-UPDATE</span><h3>DualSense & DualSense Edge</h3><p>Firmware-Updates auf Windows mit PlayStation Accessories. Sony führt die unterstützten Modelle und den offiziellen Download auf.</p><a class="action" href="https://controller.dl.playstation.net/controller/lang/de/fwupdater.html" target="_blank" rel="noopener">PlayStation Accessories ↗</a> <a href="https://www.playstation.com/de-de/support/hardware/accessories/">Sony-Anleitung</a></article>
+  <article class="firmware-card"><span class="pill">SONY · SUPPORT</span><h3>DualShock 4 (PS4)</h3><p>Die offizielle Sony-PC-App nennt DualSense und DualSense Edge als unterstützte Firmware-Modelle. Für DualShock 4 findest du hier Sonys Support und Fehlerhilfe – kein inoffizieller Firmware-Flash.</p><a class="action secondary" href="https://www.playstation.com/de-de/support/hardware/accessories/">DualShock-4-Support ↗</a></article>
+  <article class="firmware-card"><span class="pill">MICROSOFT · WINDOWS</span><h3>Xbox Wireless Controller</h3><p>Verwende Xbox Accessories aus dem Microsoft Store, um unterstützte Xbox-Controller zu prüfen und Updates nach Microsofts Anleitung durchzuführen.</p><a class="action" href="https://apps.microsoft.com/detail/9NBLGGH30XJ3" target="_blank" rel="noopener">Xbox Accessories ↗</a></article>
+  <article class="firmware-card"><span class="pill">NINTENDO · KONSOLE</span><h3>Switch Pro Controller</h3><p>Controller einschalten und mit der Switch synchronisieren. Auf der Konsole: Systemeinstellungen → Controller und Sensoren → Controller aktualisieren.</p><a class="action secondary" href="https://www.nintendo.com/de-de/Support/Fehlersuche/Aktualisieren-der-Controller-Firmware-auf-Nintendo-Switch-1294569.html" target="_blank" rel="noopener">Nintendo-Anleitung ↗</a></article>
+ </div>
+ <p class="smallprint">Wichtig: Firmware-Updates können je nach Modell und Hersteller unterschiedlich sein. Während eines Updates Controller nicht trennen und PC/Konsole nicht ausschalten. Nutze ausschließlich die Herstellerwege. Keine Firmware-Dateien aus unbekannten Quellen.</p>
+</section>
+
 <div class="layout">
 <section class="card"><h2>3D-Modell auswählen</h2>
 <select id="model" aria-label="Controller-Modell"><option value="ds4">Sony DualShock 4</option><option value="ds5">Sony DualSense (PS5)</option><option value="xbox">Xbox Wireless Controller</option><option value="switch">Nintendo Switch Pro Controller</option><option value="xinput">Generischer XInput-Controller</option></select>
@@ -40,7 +100,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;bor
 <tr><td>Switch Pro</td><td>USB-C · Bluetooth</td><td>Windows-Geräteerkennung möglich</td><td>3D-Konzeptmodell</td></tr>
 <tr><td>XInput</td><td>Geräteabhängig</td><td>Allgemeine Geräteerkennung</td><td>Generisches 3D-Modell</td></tr>
 </tbody></table></div></section>
-</main><footer>Wireless Controller Hub · 3D-Visualisierung. Keine Firmware-Dateien oder Hardwareänderungen werden angeboten.</footer>
+</main><footer>Controller Hub Community Edition · Version 1.0.0 · Unabhängiges Community-Projekt, nicht mit Sony, Microsoft oder Nintendo verbunden. Firmware-Aktualisierungen erfolgen ausschließlich über offizielle Herstellerwege.</footer>
 <script type="module">
 import * as THREE from 'three';
 const canvas=document.querySelector('#view');
@@ -102,4 +162,7 @@ canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();point
 canvas.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.08:.92);camera.position.clampLength(6,19);camera.lookAt(0,0,0)},{passive:true});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();build('ds4');rig.rotation.set(-.12,-.35,0);
 function animate(){requestAnimationFrame(animate);if(auto&&!drag)rig.rotation.y+=.004;renderer.render(scene,camera)}animate();
+</script>
+<script>
+(()=>{const items=document.querySelectorAll('.reveal');if(!('IntersectionObserver'in window)){items.forEach(x=>x.classList.add('visible'));return}const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.08});items.forEach(x=>io.observe(x));})();
 </script></body></html>
