@@ -63,6 +63,7 @@ internal sealed class MainForm : Form
     private readonly Label _previewOutput = new();
     private readonly ComboBox _curve = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
+    private readonly ComboBox _gameProfile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _mapA = MappingCombo();
     private readonly ComboBox _mapB = MappingCombo();
     private readonly ComboBox _mapX = MappingCombo();
@@ -186,9 +187,9 @@ internal sealed class MainForm : Form
 
         var help = new Label
         {
-            Dock = DockStyle.Bottom, Height = 74, ForeColor = Color.FromArgb(190, 200, 218),
-            Text = "Kopplungsmodus: PS5 DualSense = Create + PS halten · PS4 DualShock = Share + PS halten · Xbox = Pair-/Sync-Taste am Controller halten. Windows kann eine Bestätigung anzeigen.",
-            Padding = new Padding(0, 10, 0, 0)
+            Dock = DockStyle.Bottom, Height = 112, ForeColor = Color.FromArgb(190, 200, 218),
+            Text = "SO VERBINDEST DU DEINEN CONTROLLER\n1. PS5 DualSense: Create + PS gedrückt halten, bis die Leuchte blinkt.\n2. PS4 DualShock: Share + PS gedrückt halten, bis die Leuchte blinkt.\n3. Xbox: Pair-/Sync-Taste gedrückt halten.\n4. Hier „Bluetooth-Scan“ starten, Gerät auswählen und „Koppeln“ drücken. Windows kann eine Bestätigung anzeigen.",
+            Padding = new Padding(0, 8, 0, 0)
         };
 
         page.Controls.Add(_devices);
@@ -206,6 +207,11 @@ internal sealed class MainForm : Form
     private void BuildPersonalizeTab(TabPage page)
     {
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+        panel.Controls.Add(SectionLabel("SPIEL-PROFIL AUSWÄHLEN"));
+        _gameProfile.Items.AddRange(new object[] { "Allgemein", "Fortnite", "Rocket League", "Call of Duty", "Apex Legends", "Minecraft", "Steam-Spiel / anderes" });
+        _gameProfile.SelectedIndex = 0;
+        panel.Controls.Add(_gameProfile);
+        panel.Controls.Add(SettingLabel("Controller-Profil für das ausgewählte Spiel"));
         panel.Controls.Add(SectionLabel("CONTROLLER-PROFIL"));
         _profile.Items.AddRange(new object[] { "Standard", "Präzision", "Schnelle Reaktion", "Custom" });
         _profile.SelectedIndex = 0;
@@ -243,8 +249,9 @@ internal sealed class MainForm : Form
         panel.Controls.Add(MappingRow("Aktion X wird zu", _mapX));
         panel.Controls.Add(MappingRow("Aktion Y wird zu", _mapY));
 
-        var save = MakeButton("Profil speichern", 180);
+        var save = MakeButton("Profil für dieses Spiel speichern", 250);
         save.Click += (_, _) => SaveProfile();
+        panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.FromArgb(190, 200, 218), Text = "Spielbezogene Profile: Wähle oben ein Spiel, passe Empfindlichkeit, Deadzone und Kurve an und speichere das Profil. Hinweis: Diese App speichert die Werte pro Spiel, kann sie derzeit aber noch nicht automatisch in das Spiel übertragen. Für echte Live-Wirkung ist eine Controller-Eingabe-Weiterleitung nötig." });
         panel.Controls.Add(save);
 
         var note = new Label
@@ -364,8 +371,8 @@ internal sealed class MainForm : Form
             _status.Text = found.Count > 0 ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden" : "Kein Gerät gefunden – prüfe Kopplungsmodus und Bluetooth";
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
-                ? "Wähle das Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Die Kopplung wird aus dieser App gestartet; Windows kann eine Sicherheitsbestätigung anzeigen."
-                : "DualSense: Create + PS ca. 3–5 Sekunden halten, bis die Lichtleiste blinkt. Scan dauert 12 Sekunden. Bluetooth muss am PC eingeschaltet sein.";
+                ? "Gerät auswählen und „Ausgewähltes Gerät koppeln“ drücken. Doppelklick auf ein Gerät startet die Kopplung ebenfalls."
+                : "Kein sichtbares Gerät: Controller erneut in Pairing-Modus setzen, PC-Bluetooth prüfen und den Scan wiederholen. Bereits gekoppelte Geräte stehen in der Windows-Geräteliste.";
         }
         catch (Exception ex)
         {
@@ -537,7 +544,8 @@ internal sealed class MainForm : Form
     {
         try
         {
-            var name = string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text;
+            var game = string.IsNullOrWhiteSpace(_gameProfile.Text) ? "Allgemein" : _gameProfile.Text;
+            var name = game + " · " + (string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text);
             var data = new ControllerProfile(name, _sensitivity.Value, _deadzone.Value, _vibration.Value,
                 _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text);
             _profiles[name] = data;
