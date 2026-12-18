@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controller Lab · Controller Hub CE</title>
+<style>
+:root{color-scheme:dark;--bg:#080a10;--panel:#131827;--line:#303b55;--muted:#aab5ca;--blue:#8eafff;--mint:#75f0ce}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#26375d 0,transparent 38%),var(--bg);color:#f5f7ff;font:15px/1.55 system-ui,Segoe UI,sans-serif}
+header,main,footer{max-width:1180px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+a{color:#c6d6ff}h1{font-size:clamp(30px,5vw,46px);margin:8px 0;background:linear-gradient(90deg,#fff,#9db9ff,#8ff3d5);color:transparent;background-clip:text}
+h2{margin:0 0 12px}.muted{color:var(--muted)}.tag{border:1px solid #536a9d;border-radius:99px;padding:5px 10px;color:#c5d6ff;font-size:11px;letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.card{background:linear-gradient(145deg,#171f31,#10141f);border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 15px 40px #0005;margin-bottom:15px}
+label{display:block;color:#dce5fa;margin:12px 0 5px}input,select,button{font:inherit;color:#f5f7ff;background:#202a3d;border:1px solid #475775;border-radius:9px;padding:9px 11px}input[type=range]{width:100%;padding:0;accent-color:#91adff}input[type=text],select{width:100%}button{cursor:pointer}button:hover{border-color:#b6caff}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.value{color:var(--mint);font-variant-numeric:tabular-nums}.pad{height:220px;background:#0b101b;border:1px solid #34425e;border-radius:13px;display:grid;place-items:center;position:relative;overflow:hidden}
+.cross{position:absolute;background:#34425e}.cross.x{height:1px;width:80%}.cross.y{width:1px;height:80%}.dot{width:17px;height:17px;border-radius:50%;background:#83f0d0;box-shadow:0 0 18px #83f0d0;position:absolute;transform:translate(-50%,-50%)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d16;border:1px solid #303d57;border-radius:10px;padding:12px;color:#c7d7f7;max-height:220px;overflow:auto}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #29334a}.check input{margin-top:5px}.notice{border-left:3px solid #e6c77e;padding:9px 12px;color:#e5d7b4;background:#211e18;border-radius:0 9px 9px 0;font-size:13px}
+footer{color:#8995aa;font-size:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><span class="tag">CONTROLLER HUB · EXPERIMENTAL LAB</span><h1>Controller Lab</h1><p class="muted">Stick-Simulator · Diagnose-Checkliste · eigene Controller-Projektdatei</p></div><a href="./index.html">← Zurück zum Controller Hub</a></header>
+<main>
+<section class="card"><h2>1 · Stick-Tuning in Echtzeit simulieren</h2><p class="muted">Bewege die Regler und sieh, wie Deadzone und Empfindlichkeitskurve einen simulierten Stick-Wert verändern. Es wird kein Signal an deinen Controller oder ein Spiel gesendet.</p>
+<div class="grid"><div><label for="sx">X-Eingabe <span id="sxv" class="value">35</span></label><input id="sx" type="range" min="-100" max="100" value="35">
+<label for="sy">Y-Eingabe <span id="syv" class="value">-20</span></label><input id="sy" type="range" min="-100" max="100" value="-20">
+<label for="dz">Deadzone <span id="dzv" class="value">8%</span></label><input id="dz" type="range" min="0" max="35" value="8">
+<label for="sens">Empfindlichkeit <span id="sensv" class="value">100%</span></label><input id="sens" type="range" min="25" max="200" value="100">
+<label for="curve">Kurve</label><select id="curve"><option value="linear">Linear</option><option value="soft">Sanft</option><option value="fast">Direkt</option></select></div>
+<div><div class="pad" id="pad"><div class="cross x"></div><div class="cross y"></div><div class="dot" id="dot"></div></div><p class="muted">Eingabe: <span id="raw" class="value">X 35 · Y -20</span></p><p>Simulierter Ausgang: <strong id="out" class="value">X 35 · Y -20</strong></p><button id="center">Stick zentrieren</button></div></div></section>
+<div class="grid">
+<section class="card"><h2>2 · Controller-Diagnose</h2><p class="muted">Hake ab, was du am verbundenen Controller selbst geprüft hast. Der Check erstellt eine lokale Zusammenfassung – er misst die Hardware nicht automatisch.</p>
+<div id="checks">
+<label class="check"><input type="checkbox" value="Verbindung stabil">Verbindung bleibt stabil (USB oder Bluetooth)</label>
+<label class="check"><input type="checkbox" value="Tasten reagieren">Alle Tasten reagieren im Windows-Controller-Test</label>
+<label class="check"><input type="checkbox" value="Linker Stick">Linker Stick bewegt sich in alle Richtungen</label>
+<label class="check"><input type="checkbox" value="Rechter Stick">Rechter Stick bewegt sich in alle Richtungen</label>
+<label class="check"><input type="checkbox" value="Trigger">Beide Trigger reagieren gleichmäßig</label>
+<label class="check"><input type="checkbox" value="Keine Drift">Sticks zeigen in Ruhe keine auffällige Bewegung</label>
+<label class="check"><input type="checkbox" value="Akku geprüft">Akku-/Ladeanzeige geprüft (falls vom Gerät unterstützt)</label>
+</div><div class="row" style="margin-top:13px"><button id="report">Diagnosebericht erstellen</button><button id="joy">Windows-Controller-Test öffnen</button></div><pre id="reportText">Noch kein Diagnosebericht erstellt.</pre></section>
+<section class="card"><h2>3 · Eigenen Controller planen</h2><p class="muted">Für selbst entwickelte bzw. eigene Controller-Hardware: Erstelle eine neutrale Projektbeschreibung als JSON-Datei. Sie ist eine Spezifikation, keine Firmware und wird nicht auf Geräte geschrieben.</p>
+<label for="project">Projektname</label><input id="project" type="text" value="Mein DIY Controller">
+<label for="board">Entwicklungsplattform</label><select id="board"><option>RP2040-kompatible Eigenbauplatine</option><option>ESP32-S3-kompatible Eigenbauplatine</option><option>Andere eigene USB-HID-Hardware</option></select>
+<label for="axes">Anzahl Analogachsen</label><select id="axes"><option>2</option><option>4</option><option>6</option></select>
+<label for="buttons">Anzahl Tasten</label><select id="buttons"><option>8</option><option>12</option><option>16</option><option>20</option><option>24</option></select>
+<label for="transport">Geplante Verbindung</label><select id="transport"><option>USB HID</option><option>Bluetooth HID (nur wenn Hardware/Stack es unterstützt)</option></select>
+<label for="poll">Ziel-Abtastrate (Planungswert)</label><select id="poll"><option>125 Hz</option><option>250 Hz</option><option>500 Hz</option><option>1000 Hz</option></select>
+<div class="row" style="margin-top:14px"><button id="spec">Projekt-JSON erzeugen</button><button id="download">JSON herunterladen</button></div><pre id="specText">Noch keine Projektdatei erzeugt.</pre></section>
+</div>
+<section class="card"><h2>4 · Weitere Werkzeuge</h2><div class="grid">
+<div><strong>Windows Gamecontroller-Einstellungen</strong><p class="muted">Öffnet die Windows-eigene Testoberfläche, sofern verfügbar.</p><button id="joy2">joy.cpl öffnen</button></div>
+<div><strong>Projekt-Hinweis</strong><p class="muted">Für eigene Hardware können wir später passende Firmware-Quelltexte und Tests entwickeln. Dafür brauchen wir das konkrete Board und die verwendeten Eingabebauteile. Bei originalen Konsolencontrollern bleibt die geschützte Hersteller-Firmware unangetastet.</p></div></div></section>
+<p class="notice">Sicherheit & Transparenz: Dieses Lab verändert keine Controller-Firmware, installiert keine Treiber und sendet keine Eingaben an Spiele. Die Projektdatei ist nur eine Planungsvorlage für selbst entwickelte Hardware. Unbekannte Firmware-Dateien nicht auf Controller laden.</p>
+</main><footer>Controller Hub Community Edition · Controller Lab · Experimentelle Browser-Werkzeuge</footer>
+<script>
+const $=id=>document.getElementById(id);let lastSpec=null;
+function update(){const x=+$('sx').value,y=+$('sy').value,d=+$('dz').value/100,s=+$('sens').value/100,c=$('curve').value; $('sxv').textContent=x;$('syv').textContent=y;$('dzv').textContent=Math.round(d*100)+'%';$('sensv').textContent=Math.round(s*100)+'%';$('raw').textContent='X '+x+' · Y '+y;
+function axis(v){let n=v/100,sign=Math.sign(n),a=Math.abs(n);if(a<=d)return 0;let z=(a-d)/(1-d);if(c==='soft')z=z*z*(3-2*z);if(c==='fast')z=Math.pow(z,.72);return Math.max(-1,Math.min(1,sign*z*s))}
+const ox=axis(x),oy=axis(y);$('out').textContent='X '+Math.round(ox*100)+' · Y '+Math.round(oy*100);$('dot').style.left=(50+ox*42)+'%';$('dot').style.top=(50-oy*42)+'%'}
+['sx','sy','dz','sens','curve'].forEach(id=>$(id).addEventListener('input',update));$('center').onclick=()=>{$('sx').value=0;$('sy').value=0;update()};update();
+function report(){const done=[...document.querySelectorAll('#checks input:checked')].map(x=>x.value);const all=[...document.querySelectorAll('#checks input')].length;$('reportText').textContent='CONTROLLER-CHECK\nDatum: '+new Date().toLocaleString('de-DE')+'\nGeprüfte Punkte: '+done.length+'/'+all+'\n'+(done.length?done.map(x=>'[OK] '+x).join('\n'):'Noch keine Punkte abgehakt.')+'\n\nHinweis: Manuelle Checkliste, keine automatische Hardwaremessung.'}
+$('report').onclick=report;function joy(){location.href='ms-settings:devices'}$('joy').onclick=()=>window.open('https://support.microsoft.com/windows','_blank','noopener');$('joy2').onclick=()=>{const w=window.open('','_blank');if(w)w.document.write('<p>Öffne unter Windows Start und suche nach <b>USB-Gamecontroller einrichten</b> oder drücke Win+R und gib <b>joy.cpl</b> ein.</p>')};
+function makeSpec(){lastSpec={projectName:$('project').value.trim()||'Mein DIY Controller',platform:$('board').value,interface:$('transport').value,analogAxes:Number($('axes').value),buttons:Number($('buttons').value),targetPollingRate:$('poll').value,profile:{deadzonePercent:Number($('dz').value),sensitivityPercent:Number($('sens').value),responseCurve:$('curve').value},createdAt:new Date().toISOString(),note:'Planungsvorlage für eigene Hardware. Keine Firmware-Binärdatei und kein Flash-Befehl.'};$('specText').textContent=JSON.stringify(lastSpec,null,2);return lastSpec}
+$('spec').onclick=makeSpec;$('download').onclick=()=>{const data=JSON.stringify(lastSpec||makeSpec(),null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='controller-project.json';a.click();URL.revokeObjectURL(url)};
+</script></body></html>
