@@ -51,6 +51,42 @@ button:hover,.action:hover{transform:translateY(-2px);box-shadow:0 0 24px #7899f
 @media(max-width:720px){.firmware-grid{grid-template-columns:1fr}.hero{padding:22px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 
+
+/* MONOCHROME BLACK / WHITE VISUAL REFRESH */
+:root{color-scheme:dark;--bg:#000;--panel:#050505;--panel2:#0a0a0a;--line:#f2f2f2;--muted:#bdbdbd;--accent:#fff;--glow:#fff;--mint:#fff;--pink:#fff}
+html,body{background:#000!important;color:#fff}
+body{background:#000!important}
+header,main,footer{max-width:1320px}
+header{border-bottom:1px solid #fff;padding-top:26px;padding-bottom:24px}
+header:before{display:none}
+h1{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;letter-spacing:-1.8px}
+h2,h3{color:#fff}
+a{color:#fff;text-decoration:underline;text-decoration-color:#777;text-underline-offset:3px}
+a:hover{color:#fff;text-decoration-color:#fff}
+.tag,.pill,.eyebrow{color:#fff!important;border-color:#fff!important;background:#000!important}
+.tag{letter-spacing:1.5px}
+.card,.firmware-card,.hero,.stat{background:#050505!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #ffffff12,0 16px 42px #000!important;backdrop-filter:none}
+.card:hover{transform:translateY(-2px);border-color:#fff;box-shadow:0 0 24px #ffffff20!important}
+.hero{border-radius:18px}
+.hero:after{display:none}
+.firmware-card:before{background:#fff}
+.action,button,select{background:#000!important;color:#fff!important;border:1px solid #fff!important;border-radius:9px;font-weight:650}
+.action.secondary{background:#000!important;border-color:#fff!important}
+.action:hover,button:hover,select:focus{background:#fff!important;color:#000!important;border-color:#fff!important;box-shadow:0 0 20px #ffffff28!important}
+.stage{background:#000!important;border:1px solid #fff!important;border-radius:14px}
+#view{filter:drop-shadow(0 18px 26px #fff2)}
+.stats .stat{border-radius:10px}
+.stat strong,th{color:#fff}
+.stat span,.muted,.smallprint,.firmware-card p,footer{color:#c2c2c2!important}
+.notice{color:#ddd;border-left:2px solid #fff}
+td,th{border-bottom:1px solid #777}
+table{border:1px solid #fff}
+.toolbar{gap:10px}
+section{scroll-margin-top:16px}
+::selection{background:#fff;color:#000}
+:focus-visible{outline:2px solid #fff!important;outline-offset:3px}
+@media(max-width:720px){header,main,footer{padding-left:16px;padding-right:16px}.hero{padding:22px}.stage{height:360px}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
