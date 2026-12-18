@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Management;
-using System.Drawing;\nusing System.Drawing.Drawing2D;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Text.Json;
 using System.Windows.Forms;
 using Windows.Devices.Enumeration;
@@ -950,7 +951,8 @@ internal sealed class MainForm : Form
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, Dictionary<string, string> ComponentColors, DateTimeOffset SavedAt);\n    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
+    private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, Dictionary<string, string> ComponentColors, DateTimeOffset SavedAt);
+    private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
         string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0,
         int LeftTriggerDeadzone = 5, int RightTriggerDeadzone = 5, int OuterDeadzone = 100, int ResponseSmoothing = 0);
