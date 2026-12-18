@@ -11,6 +11,5 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" Version="8.0.0" />
-    <PackageReference Include="Microsoft.Windows.SDK.NET.Ref" Version="10.0.26100.56" />
   </ItemGroup>
 </Project>
