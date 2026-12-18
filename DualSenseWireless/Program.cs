@@ -123,9 +123,10 @@ internal sealed class MainForm : Form
         var inputTab = new TabPage("Maus & Tastatur") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var firmwareTab = new TabPage("Xbox Firmware Lab") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var studioTab = new TabPage("Controller Studio") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
-        var creatorTab = new TabPage("3D Controller Creator") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(16) };
-        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab); tabs.TabPages.Add(creatorTab);
-        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab); BuildControllerCreatorTab(creatorTab);
+        var creatorTab = new TabPage("3D Controller Creator") { BackColor = Color.FromArgb(10, 10, 12), ForeColor = Color.Gainsboro, Padding = new Padding(16) };
+        var lightTab = new TabPage("3D & LED Studio") { BackColor = Color.FromArgb(10, 10, 12), ForeColor = Color.Gainsboro, Padding = new Padding(16) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab); tabs.TabPages.Add(creatorTab); tabs.TabPages.Add(lightTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab); BuildControllerCreatorTab(creatorTab); Build3DAndLedTab(lightTab);
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfiles(); LoadInputSettings();
@@ -561,6 +562,58 @@ internal sealed class MainForm : Form
         stage.Invalidate();
     }
 
+    private void Build3DAndLedTab(TabPage page)
+    {
+        var root = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(8, 8, 10), Padding = new Padding(12) };
+        var title = new Label { Dock = DockStyle.Top, Height = 42, Text = "3D CONTROLLER & LIGHTBAR STUDIO", Font = new Font("Segoe UI", 17, FontStyle.Bold), ForeColor = Color.Gainsboro };
+        var info = new Label { Dock = DockStyle.Bottom, Height = 48, ForeColor = Color.Khaki, Text = "LED-Vorschau und 3D-Modell: Einstellungen werden lokal gespeichert. Die LED-Farbe wird noch nicht an den Controller übertragen." };
+        var controls = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 285, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(12), BackColor = Color.FromArgb(16, 16, 19) };
+        var stage = new Controller3DPreview { Dock = DockStyle.Fill, BackColor = Color.FromArgb(12, 12, 15), LedColor = Color.DeepSkyBlue };
+        var model = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
+        model.Items.AddRange(new object[] { "PS5 DualSense", "PS4 DualShock 4", "Xbox Controller", "Switch Pro Controller" }); model.SelectedIndex = 0;
+        var ledColor = Color.DeepSkyBlue;
+        var colorButton = MakeButton("LED-Farbe auswählen", 245);
+        colorButton.Click += (_, _) =>
+        {
+            using var dialog = new ColorDialog { Color = ledColor, FullOpen = true };
+            if (dialog.ShowDialog(this) == DialogResult.OK) { ledColor = dialog.Color; stage.LedColor = ledColor; stage.Invalidate(); }
+        };
+        var brightness = new TrackBar { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10, Width = 245 };
+        var brightnessLabel = SettingLabel("LED-Helligkeit: 80%");
+        brightness.ValueChanged += (_, _) => { brightnessLabel.Text = $"LED-Helligkeit: {brightness.Value}%"; stage.Brightness = brightness.Value / 100f; stage.Invalidate(); };
+        var effect = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
+        effect.Items.AddRange(new object[] { "Dauerlicht", "Atmen (Vorschau)", "Farbwechsel (Vorschau)", "LED aus" }); effect.SelectedIndex = 0;
+        var explode = MakeButton("3D-Teile auseinanderziehen", 245);
+        var assemble = MakeButton("Modell zusammenbauen", 245);
+        var reset = MakeButton("3D-Ansicht zurücksetzen", 245);
+        explode.Click += (_, _) => { stage.Exploded = true; stage.Invalidate(); };
+        assemble.Click += (_, _) => { stage.Exploded = false; stage.Invalidate(); };
+        reset.Click += (_, _) => { stage.ResetView(); stage.Invalidate(); };
+        model.SelectedIndexChanged += (_, _) => { stage.ModelName = model.Text; stage.Invalidate(); };
+        effect.SelectedIndexChanged += (_, _) => { stage.Effect = effect.Text; stage.Invalidate(); };
+        var save = MakeButton("LED-Profil lokal speichern", 245);
+        var status = new Label { AutoSize = true, MaximumSize = new Size(245, 0), ForeColor = Color.LightGreen, Text = "Vorschau bereit." };
+        var profilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "led-preview.json");
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(profilePath)!);
+                var data = new { Model = model.Text, Color = ColorTranslator.ToHtml(ledColor), Brightness = brightness.Value, Effect = effect.Text, SavedAt = DateTimeOffset.Now };
+                File.WriteAllText(profilePath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+                status.Text = "LED-Vorschauprofil lokal gespeichert."; status.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex) { status.Text = "Speichern fehlgeschlagen: " + ex.Message; status.ForeColor = Color.Orange; }
+        };
+        controls.Controls.Add(SectionLabel("CONTROLLER-MODELL")); controls.Controls.Add(model);
+        controls.Controls.Add(SectionLabel("LIGHTBAR / LED")); controls.Controls.Add(colorButton); controls.Controls.Add(brightnessLabel); controls.Controls.Add(brightness);
+        controls.Controls.Add(SettingLabel("Lichteffekt")); controls.Controls.Add(effect);
+        controls.Controls.Add(SectionLabel("3D-ANSICHT")); controls.Controls.Add(explode); controls.Controls.Add(assemble); controls.Controls.Add(reset);
+        controls.Controls.Add(save); controls.Controls.Add(status);
+        root.Controls.Add(stage); root.Controls.Add(controls); root.Controls.Add(info); root.Controls.Add(title);
+        page.Controls.Add(root);
+    }
+
     private void BuildFirmwareLabTab(TabPage page)
     {
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(4) };
@@ -984,6 +1037,86 @@ internal sealed class MainForm : Form
         try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
+
+}
+
+// Lightweight local 3D renderer for the WinForms app: perspective projection, shaded surfaces,
+// mouse orbit, separated components and an LED preview. It deliberately does not send HID reports.
+internal sealed class Controller3DPreview : Panel
+{
+    private float _yaw = -0.38f, _pitch = 0.48f;
+    private Point _last;
+    private bool _dragging;
+    public string ModelName { get; set; } = "PS5 DualSense";
+    public Color LedColor { get; set; } = Color.DeepSkyBlue;
+    public float Brightness { get; set; } = .8f;
+    public bool Exploded { get; set; }
+    public string Effect { get; set; } = "Dauerlicht";
+    public Controller3DPreview()
+    {
+        DoubleBuffered = true; ResizeRedraw = true; Cursor = Cursors.Hand;
+        MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) { _dragging = true; _last = e.Location; Capture = true; } };
+        MouseUp += (_, _) => { _dragging = false; Capture = false; };
+        MouseMove += (_, e) => { if (_dragging) { _yaw += (e.X - _last.X) * .009f; _pitch = Math.Clamp(_pitch + (e.Y - _last.Y) * .008f, -.2f, 1.15f); _last = e.Location; Invalidate(); } };
+    }
+    public void ResetView() { _yaw = -.38f; _pitch = .48f; Exploded = false; }
+    private PointF Project(float x, float y, float z, float spread = 0)
+    {
+        if (Exploded) { x += Math.Sign(x == 0 ? 1 : x) * spread * .42f; y += Math.Sign(y == 0 ? 1 : y) * spread * .3f; z += spread * .18f; }
+        var cy = MathF.Cos(_yaw); var sy = MathF.Sin(_yaw);
+        var rx = x * cy - z * sy; var rz = x * sy + z * cy;
+        var cp = MathF.Cos(_pitch); var sp = MathF.Sin(_pitch);
+        var ry = y * cp - rz * sp; var depth = y * sp + rz * cp + 10f;
+        var scale = Math.Min(Width, Height) * .52f / Math.Max(2.5f, depth);
+        return new PointF(Width * .5f + rx * scale, Height * .54f - ry * scale);
+    }
+    private void Poly(Graphics g, Color color, params (float x,float y,float z)[] points)
+    {
+        var pts = points.Select(p => Project(p.x,p.y,p.z)).ToArray();
+        using var brush = new SolidBrush(color); using var pen = new Pen(ControlPaint.Light(color,.25f),1.2f);
+        g.FillPolygon(brush,pts); g.DrawPolygon(pen,pts);
+    }
+    private void Ellipse3D(Graphics g, float x,float y,float z,float rx,float ry,Color color,float spread=0)
+    {
+        var c=Project(x,y,z,spread); var a=Project(x+rx,y,z,spread); var b=Project(x,y+ry,z,spread);
+        var w=Math.Max(4,Math.Abs(a.X-c.X)*2); var h=Math.Max(4,Math.Abs(b.Y-c.Y)*2);
+        var rect=new RectangleF(c.X-w/2,c.Y-h/2,w,h);
+        using var brush=new LinearGradientBrush(rect,ControlPaint.Light(color,.32f),ControlPaint.Dark(color,.35f),45f);
+        using var pen=new Pen(Color.FromArgb(130,190,195,205),1); g.FillEllipse(brush,rect);g.DrawEllipse(pen,rect);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e); var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias; g.Clear(BackColor);
+        using(var glow=new SolidBrush(Color.FromArgb(18,LedColor)))g.FillEllipse(glow,Width*.22f,Height*.25f,Width*.56f,Height*.48f);
+        using(var shadow=new SolidBrush(Color.FromArgb(90,0,0,0)))g.FillEllipse(shadow,Width*.2f,Height*.73f,Width*.6f,Height*.09f);
+        var shell=ModelName.Contains("DualSense")?Color.FromArgb(205,211,221):ModelName.Contains("DualShock")?Color.FromArgb(32,35,43):ModelName.Contains("Xbox")?Color.FromArgb(40,45,48):Color.FromArgb(47,51,58);
+        var left=Exploded?1.5f:0f;
+        // Ergonomic shell volume, front and rear faces with perspective.
+        Poly(g,ControlPaint.Dark(shell,.38f),(-3.3f,-.2f,-.55f),(-2.7f,-1.2f,-.55f),(-1.6f,-1.3f,-.55f),(-1.1f,-.55f,-.55f),(1.1f,-.55f,-.55f),(1.6f,-1.3f,-.55f),(2.7f,-1.2f,-.55f),(3.3f,-.2f,-.55f),(2.7f,.8f,-.55f),(1.6f,1.05f,-.55f),(-1.6f,1.05f,-.55f),(-2.7f,.8f,-.55f));
+        Poly(g,ControlPaint.Light(shell,.12f),(-3.3f,-.2f,.25f),(-2.7f,-1.2f,.25f),(-1.6f,-1.3f,.25f),(-1.1f,-.55f,.25f),(1.1f,-.55f,.25f),(1.6f,-1.3f,.25f),(2.7f,-1.2f,.25f),(3.3f,-.2f,.25f),(2.7f,.8f,.25f),(1.6f,1.05f,.25f),(-1.6f,1.05f,.25f),(-2.7f,.8f,.25f));
+        // Handles are separated shaded volumes.
+        Ellipse3D(g,-2.35f,-1.15f,.05f,.72f,.95f,shell,Exploded?1.5f:0);
+        Ellipse3D(g,2.35f,-1.15f,.05f,.72f,.95f,shell,Exploded?1.5f:0);
+        // Shoulder buttons and triggers.
+        Ellipse3D(g,-2.25f,.82f,.42f,.72f,.19f,Color.FromArgb(70,75,84),Exploded?1.2f:0);
+        Ellipse3D(g,2.25f,.82f,.42f,.72f,.19f,Color.FromArgb(70,75,84),Exploded?1.2f:0);
+        Ellipse3D(g,-1.25f,-.1f,.42f,.38f,.38f,Color.FromArgb(24,27,32),Exploded?1.0f:0);
+        Ellipse3D(g,1.25f,-.1f,.42f,.38f,.38f,Color.FromArgb(24,27,32),Exploded?1.0f:0);
+        Ellipse3D(g,-1.25f,-.08f,.58f,.27f,.27f,Color.FromArgb(90,98,110),Exploded?1.0f:0);
+        Ellipse3D(g,1.25f,-.08f,.58f,.27f,.27f,Color.FromArgb(90,98,110),Exploded?1.0f:0);
+        // D-pad and face buttons.
+        Poly(g,Color.FromArgb(18,20,24),(-2.55f,-.1f,.53f),(-2.25f,-.1f,.53f),(-2.25f,.45f,.53f),(-2.55f,.45f,.53f));
+        Poly(g,Color.FromArgb(18,20,24),(-2.8f,.08f,.54f),(-2.0f,.08f,.54f),(-2.0f,.28f,.54f),(-2.8f,.28f,.54f));
+        var buttonColors=new[]{Color.FromArgb(62,155,105),Color.FromArgb(185,75,82),Color.FromArgb(80,125,195),Color.FromArgb(205,174,75)};
+        for(int i=0;i<4;i++){float a=i*MathF.PI/2;Ellipse3D(g,2.25f+MathF.Cos(a)*.34f,.23f+MathF.Sin(a)*.34f,.58f,.14f,.14f,buttonColors[i],Exploded?1.0f:0);}
+        // Center touchpad and luminous bar, shown as a glowing LED strip.
+        Poly(g,Color.FromArgb(75,80,91),(-.72f,.25f,.57f),(.72f,.25f,.57f),(.72f,.75f,.57f),(-.72f,.75f,.57f));
+        var led=Effect=="LED aus"?Color.FromArgb(30,35,42):Color.FromArgb((int)(LedColor.R*Brightness),(int)(LedColor.G*Brightness),(int)(LedColor.B*Brightness));
+        using(var ledPen=new Pen(led,Math.Max(2,7*Brightness))){var p1=Project(-1.1f,.91f,.6f);var p2=Project(1.1f,.91f,.6f);g.DrawLine(ledPen,p1,p2);}
+        using(var font=new Font("Segoe UI",9,FontStyle.Bold))g.DrawString(Exploded?"3D EXPLOSIONSANSICHT":"ECHTE 3D-PERSPEKTIVE · MAUSZIEHEN ZUM DREHEN",font,Brushes.Gainsboro,14,12);
+        using(var small=new Font("Segoe UI",8))g.DrawString("Lokales Konzeptmodell · keine Live-Hardwaredaten",small,Brushes.Gray,14,Height-24);
+    }
+}
 
     private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, Dictionary<string, string> ComponentColors, DateTimeOffset SavedAt);
     private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
