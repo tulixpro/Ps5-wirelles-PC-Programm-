@@ -25,17 +25,18 @@ internal static class ControllerTuning
             return 0.0;
 
         var normalized = (magnitude - deadzone) / (1.0 - deadzone);
-        var exponent = curve switch
+        var curveExponent = curve switch
         {
             StickCurve.Soft => 1.55,
             StickCurve.Direct => 0.68,
             _ => 1.0
         };
 
-        var sensitivityMultiplier = 0.5 + (sensitivity * 0.15);
-        // Higher precision keeps small stick movements finer; this is curve shaping, not target tracking.
+        // Higher precision raises the exponent, keeping low-amplitude stick input finer.
+        // This is local response-curve shaping, not target detection or automatic aiming.
         var precisionExponent = 1.0 + (aimPrecision / 100.0);
-        var output = Math.Pow(Math.Pow(normalized, exponent), precisionExponent) * sensitivityMultiplier;
+        var sensitivityMultiplier = 0.5 + (sensitivity * 0.15);
+        var output = Math.Pow(normalized, curveExponent * precisionExponent) * sensitivityMultiplier;
         return Math.CopySign(Math.Clamp(output, 0.0, 1.0), input);
     }
 }
