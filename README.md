@@ -102,3 +102,12 @@ GitHub Actions builds a Windows x64 ZIP artifact on pushes to the repository.
 This project does not guarantee compatibility with every controller, adapter, or game. It does not currently emulate XInput, modify controller firmware, apply live game remapping, or control adaptive triggers/haptics. A Bluetooth controller generally cannot power on a fully shut-down PC; wake support depends on the motherboard, firmware, adapter, and power state.
 
 Independent community software; not affiliated with or endorsed by Sony Interactive Entertainment, Microsoft, Nintendo, Valve, or 8BitDo. Product names are trademarks of their respective owners.
+
+
+## Xbox Firmware Lab (sicherer Entwicklungsstand)
+
+Die App enthält jetzt einen **Xbox Firmware Lab**-Tab mit einem Offline-Protokolltest. Er übernimmt die aktuellen Profilwerte (Empfindlichkeit, Deadzone, Reaktionskurve und Vibrationspräferenz), validiert sie, serialisiert ein kleines Testpaket und zeigt dessen SHA-256-Hash. Der Test läuft ausschließlich lokal im Arbeitsspeicher.
+
+**Wichtig:** Das ist noch keine installierbare Firmware. Für handelsübliche Xbox-Controller gibt es keine allgemeine, öffentlich unterstützte Schnittstelle zum Installieren beliebiger Drittanbieter-Firmware. Der Lab-Bereich schreibt nichts auf den Controller und spricht keinen Bootloader an. Der Gerätestatus nutzt nur die vorhandene Windows-Geräteerkennung; ein erkannter Controller bedeutet nicht, dass er Firmware-Updates akzeptiert.
+
+Die Architektur und Sicherheitsphasen sind unter [firmware/xbox-firmware-lab.md](firmware/xbox-firmware-lab.md) beschrieben. Ein SHA-256-Hash prüft die Integrität eines Pakets, ersetzt aber keine kryptografische Signatur. Ein echter Updater für eigene, dokumentierte Testhardware benötigt signierte Images, Geräteprüfung, Rollback-Schutz und einen Recovery-Pfad.
