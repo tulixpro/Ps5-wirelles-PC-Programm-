@@ -448,7 +448,8 @@ internal sealed class MainForm : Form
         {
             var r = new Rectangle(bounds.X + dx, bounds.Y + dy, bounds.Width, bounds.Height);
             partHits[key] = r;
-            var renderedColor = partColors.TryGetValue(key, out var customColor) ? customColor : baseColor;\n            using var brush = new LinearGradientBrush(r, ControlPaint.Light(renderedColor, 0.28f), ControlPaint.Dark(renderedColor, 0.25f), 55f);
+            var renderedColor = partColors.TryGetValue(key, out var customColor) ? customColor : baseColor;
+            using var brush = new LinearGradientBrush(r, ControlPaint.Light(renderedColor, 0.28f), ControlPaint.Dark(renderedColor, 0.25f), 55f);
             using var pen = new Pen(selectedPart == key ? Color.FromArgb(255, 204, 92) : Color.FromArgb(125, 160, 205), selectedPart == key ? 3f : 1.4f);
             if (round) { g.FillEllipse(brush, r); g.DrawEllipse(pen, r); }
             else { using var path = CreateRoundedRectangle(r, 18); g.FillPath(brush, path); g.DrawPath(pen, path); }
@@ -479,7 +480,8 @@ internal sealed class MainForm : Form
         };
         stage.MouseClick += (_, e) =>
         {
-            foreach (var hit in partHits.Reverse())\n                if (hit.Value.Contains(e.Location))
+            foreach (var hit in partHits.Reverse())
+                if (hit.Value.Contains(e.Location))
                 {
                     selectedPart = hit.Key; selectedTitle.Text = "Ausgewählt: " + selectedPart;
                     description.Text = "Passe das Erscheinungsbild dieses Bauteils an. Die Auswahl wird im Entwurf gespeichert.";
@@ -488,11 +490,13 @@ internal sealed class MainForm : Form
         };
         color.SelectedIndexChanged += (_, _) =>
         {
-            shellColor = color.Text switch\n            {
+            shellColor = color.Text switch
+            {
                 "Graphit" => Color.FromArgb(58, 64, 76), "Weiß" => Color.FromArgb(195, 205, 218),
                 "Rot" => Color.FromArgb(150, 45, 55), "Blau" => Color.FromArgb(42, 86, 155),
                 "Violett" => Color.FromArgb(100, 65, 145), "Mint" => Color.FromArgb(70, 140, 125),
-                _ => Color.FromArgb(65, 92, 130)\n            };\n            partColors[selectedPart] = shellColor;\n            partColorNames[selectedPart] = color.Text;\n            stage.Invalidate();
+                _ => Color.FromArgb(65, 92, 130)
+            };\n            partColors[selectedPart] = shellColor;\n            partColorNames[selectedPart] = color.Text;\n            stage.Invalidate();
         };
         explode.Click += (_, _) => BeginExplode();
         assemble.Click += (_, _) => { animation.Stop(); explodeAmount = 0; stage.Invalidate(); };
