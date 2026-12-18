@@ -137,3 +137,20 @@ Die Werte werden in `%LOCALAPPDATA%\\WirelessControllerHub\\controller-studio.js
 Der Tab **3D Controller Creator** enthält einen lokalen Controller-Designer mit einer animierten Explosionsansicht. Gehäuse, Akku, Sticks, D-Pad, Aktionstasten, Trigger und Schultertasten lassen sich in der Konzeptansicht auswählen. Entwürfe können mit Farb-, Oberflächen- und Detailgrad-Einstellungen kostenlos lokal gespeichert werden.
 
 Hinweis: Die aktuelle Darstellung ist ein interaktives 3D-Stil-Konzeptmodell, kein maßstabsgetreues CAD-Modell und keine Fertigungsdatei. Gespeicherte Designs verändern keine angeschlossene Controller-Hardware.
+
+
+## Energiespar-Profil
+
+Im Controller Studio gibt es jetzt ein **Energiespar-Profil**. Es setzt die lokal gespeicherten Empfehlungen für Vibration und Bewegungssteuerung herunter. Das ist zunächst ein Profil innerhalb der App und keine garantierte Änderung des Stromverbrauchs oder der Laufzeit eines angeschlossenen Controllers. Eine echte Hardware-Steuerung ist nur mit einer dokumentierten, vom jeweiligen Controller unterstützten Schnittstelle möglich.
+
+## Controller Explorer und GitHub Pages
+
+Unter `docs/index.html` liegt die kostenlose Controller-Übersichtsseite. Sie zeigt DualShock 4, DualSense (PS5), Xbox Wireless, Nintendo Switch Pro und generische XInput-Controller, ihre Verbindungsmöglichkeiten und den tatsächlichen Funktionsumfang des Projekts. Die Customize-Ansicht bietet ein interaktives Konzeptmodell mit Explosionsansicht und auswählbaren Teilen.
+
+Der Workflow `.github/workflows/pages.yml` veröffentlicht die Seite über GitHub Pages, sobald Änderungen an `docs/` oder dem Pages-Workflow auf `main` eingehen. Falls GitHub Pages für dieses Repository noch nicht aktiviert ist, muss in **Settings → Pages → Build and deployment → Source** einmalig **GitHub Actions** ausgewählt werden. Danach lautet die Projektadresse voraussichtlich:
+
+`https://tulixpro.github.io/Ps5-wirelles-PC-Programm-/`
+
+## Firmware-Kompatibilität
+
+Dieses Projekt liefert keine eigene flashbare Firmware für DualShock 4, DualSense, Xbox- oder Switch-Originalcontroller. Die Geräte verwenden unterschiedliche proprietäre Firmware- und Updateverfahren. Für Xbox existiert weiterhin nur die Offline-Sandbox zum Prüfen von Konfigurationsdaten; sie schreibt nichts auf Hardware. Die Website kennzeichnet diese Einschränkung ausdrücklich.
