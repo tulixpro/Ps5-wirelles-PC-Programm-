@@ -71,6 +71,7 @@ internal sealed class MainForm : Form
     private readonly Label _previewOutput = new();
     private readonly ComboBox _curve = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
+    private readonly ComboBox _savedProfile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _gameProfile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _mapA = MappingCombo();
     private readonly ComboBox _mapB = MappingCombo();
@@ -231,6 +232,27 @@ internal sealed class MainForm : Form
         _profile.SelectedIndexChanged += (_, _) => { if (!_loadingProfile) ApplySelectedProfile(); };
         _gameProfile.SelectedIndexChanged += (_, _) => { if (!_loadingProfile) ApplySelectedProfile(); };
         panel.Controls.Add(_profile);
+        panel.Controls.Add(SettingLabel("Gespeichertes Profil laden"));
+        _savedProfile.SelectedIndexChanged += (_, _) =>
+        {
+            if (!_loadingProfile && _savedProfile.SelectedItem is string savedName && _profiles.TryGetValue(savedName, out var saved))
+            {
+                _loadingProfile = true;
+                var separator = savedName.IndexOf(" · ", StringComparison.Ordinal);
+                if (separator > 0)
+                {
+                    var gameName = savedName[..separator];
+                    var gameIndex = _gameProfile.Items.IndexOf(gameName);
+                    if (gameIndex >= 0) _gameProfile.SelectedIndex = gameIndex;
+                    var presetName = savedName[(separator + 3)..];
+                    var presetIndex = _profile.Items.IndexOf(presetName);
+                    if (presetIndex >= 0) _profile.SelectedIndex = presetIndex;
+                }
+                _loadingProfile = false;
+                ApplyProfile(saved);
+            }
+        };
+        panel.Controls.Add(_savedProfile);
 
         panel.Controls.Add(SettingLabel("Stick-Empfindlichkeit"));
         panel.Controls.Add(_sensitivityValue);
@@ -573,17 +595,52 @@ internal sealed class MainForm : Form
         var model = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
         model.Items.AddRange(new object[] { "PS5 DualSense", "PS4 DualShock 4", "Xbox Controller", "Switch Pro Controller" }); model.SelectedIndex = 0;
         var ledColor = Color.DeepSkyBlue;
-        var colorButton = MakeButton("LED-Farbe auswählen", 245);
+        var colorPresets = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
+        colorPresets.Items.AddRange(new object[] { "Cyan", "Violett", "Blau", "Rot", "Grün", "Orange", "Weiß" });
+        colorPresets.SelectedIndex = 0;
+        colorPresets.SelectedIndexChanged += (_, _) =>
+        {
+            ledColor = colorPresets.Text switch
+            {
+                "Violett" => Color.MediumPurple, "Blau" => Color.RoyalBlue, "Rot" => Color.IndianRed,
+                "Grün" => Color.LimeGreen, "Orange" => Color.DarkOrange, "Weiß" => Color.White,
+                _ => Color.DeepSkyBlue
+            };
+            stage.LedColor = ledColor; stage.Invalidate();
+        };
+        var colorButton = MakeButton("Eigene LED-Farbe wählen", 245);
         colorButton.Click += (_, _) =>
         {
             using var dialog = new ColorDialog { Color = ledColor, FullOpen = true };
-            if (dialog.ShowDialog(this) == DialogResult.OK) { ledColor = dialog.Color; stage.LedColor = ledColor; stage.Invalidate(); }
+            if (dialog.ShowDialog(this) == DialogResult.OK) { ledColor = dialog.Color; stage.LedColor = ledColor; colorPresets.SelectedIndex = -1; stage.Invalidate(); }
         };
         var brightness = new TrackBar { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10, Width = 245 };
         var brightnessLabel = SettingLabel("LED-Helligkeit: 80%");
-        brightness.ValueChanged += (_, _) => { brightnessLabel.Text = $"LED-Helligkeit: {brightness.Value}%"; stage.Brightness = brightness.Value / 100f; stage.Invalidate(); };
+        brightness.ValueChanged += (_, _) => { brightnessLabel.Text = $"LED-Helligkeit: {brightness.Value}%"; baseBrightness = brightness.Value / 100f; stage.Brightness = baseBrightness; stage.Invalidate(); };
         var effect = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
         effect.Items.AddRange(new object[] { "Dauerlicht", "Atmen (Vorschau)", "Farbwechsel (Vorschau)", "LED aus" }); effect.SelectedIndex = 0;
+        var baseBrightness = brightness.Value / 100f;
+        var animationPhase = 0f;
+        var ledAnimation = new System.Windows.Forms.Timer { Interval = 60 };
+        ledAnimation.Tick += (_, _) =>
+        {
+            if (effect.Text == "Atmen (Vorschau)")
+            {
+                animationPhase += .07f;
+                stage.Brightness = baseBrightness * (.18f + .82f * (0.5f + 0.5f * MathF.Sin(animationPhase)));
+                stage.Invalidate();
+            }
+            else if (effect.Text == "Farbwechsel (Vorschau)")
+            {
+                animationPhase += .025f;
+                var hue = (animationPhase * 57f) % 360f;
+                stage.LedColor = ColorFromHue(hue);
+                stage.Brightness = baseBrightness;
+                stage.Invalidate();
+            }
+        };
+        ledAnimation.Start();
+        page.Disposed += (_, _) => ledAnimation.Dispose();
         var explode = MakeButton("3D-Teile auseinanderziehen", 245);
         var assemble = MakeButton("Modell zusammenbauen", 245);
         var reset = MakeButton("3D-Ansicht zurücksetzen", 245);
@@ -591,7 +648,7 @@ internal sealed class MainForm : Form
         assemble.Click += (_, _) => { stage.Exploded = false; stage.Invalidate(); };
         reset.Click += (_, _) => { stage.ResetView(); stage.Invalidate(); };
         model.SelectedIndexChanged += (_, _) => { stage.ModelName = model.Text; stage.Invalidate(); };
-        effect.SelectedIndexChanged += (_, _) => { stage.Effect = effect.Text; stage.Invalidate(); };
+        effect.SelectedIndexChanged += (_, _) => { stage.Effect = effect.Text; animationPhase = 0; stage.Brightness = baseBrightness; stage.Invalidate(); };
         var save = MakeButton("LED-Profil lokal speichern", 245);
         var status = new Label { AutoSize = true, MaximumSize = new Size(245, 0), ForeColor = Color.LightGreen, Text = "Vorschau bereit." };
         var profilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "led-preview.json");
@@ -600,19 +657,37 @@ internal sealed class MainForm : Form
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(profilePath)!);
-                var data = new { Model = model.Text, Color = ColorTranslator.ToHtml(ledColor), Brightness = brightness.Value, Effect = effect.Text, SavedAt = DateTimeOffset.Now };
+                var data = new LedPreviewProfile(model.Text, ColorTranslator.ToHtml(ledColor), brightness.Value, effect.Text, DateTimeOffset.Now);
                 File.WriteAllText(profilePath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-                status.Text = "LED-Vorschauprofil lokal gespeichert."; status.ForeColor = Color.LightGreen;
+                status.Text = "LED-Profil lokal gespeichert."; status.ForeColor = Color.LightGreen;
             }
             catch (Exception ex) { status.Text = "Speichern fehlgeschlagen: " + ex.Message; status.ForeColor = Color.Orange; }
         };
         controls.Controls.Add(SectionLabel("CONTROLLER-MODELL")); controls.Controls.Add(model);
-        controls.Controls.Add(SectionLabel("LIGHTBAR / LED")); controls.Controls.Add(colorButton); controls.Controls.Add(brightnessLabel); controls.Controls.Add(brightness);
+        controls.Controls.Add(SectionLabel("LIGHTBAR / LED")); controls.Controls.Add(colorPresets); controls.Controls.Add(colorButton); controls.Controls.Add(brightnessLabel); controls.Controls.Add(brightness);
         controls.Controls.Add(SettingLabel("Lichteffekt")); controls.Controls.Add(effect);
         controls.Controls.Add(SectionLabel("3D-ANSICHT")); controls.Controls.Add(explode); controls.Controls.Add(assemble); controls.Controls.Add(reset);
         controls.Controls.Add(save); controls.Controls.Add(status);
         root.Controls.Add(stage); root.Controls.Add(controls); root.Controls.Add(info); root.Controls.Add(title);
         page.Controls.Add(root);
+        try
+        {
+            if (File.Exists(profilePath))
+            {
+                var saved = JsonSerializer.Deserialize<LedPreviewProfile>(File.ReadAllText(profilePath));
+                if (saved is not null)
+                {
+                    var modelIndex = model.Items.IndexOf(saved.Model);
+                    if (modelIndex >= 0) model.SelectedIndex = modelIndex;
+                    if (ColorTranslator.FromHtml(saved.Color) is Color restored) { ledColor = restored; stage.LedColor = restored; }
+                    brightness.Value = Math.Clamp(saved.Brightness, brightness.Minimum, brightness.Maximum);
+                    var effectIndex = effect.Items.IndexOf(saved.Effect);
+                    if (effectIndex >= 0) effect.SelectedIndex = effectIndex;
+                    status.Text = "Letztes LED-Profil geladen."; status.ForeColor = Color.LightGreen;
+                }
+            }
+        }
+        catch { status.Text = "Gespeichertes LED-Profil konnte nicht geladen werden."; status.ForeColor = Color.Khaki; }
     }
 
     private void BuildFirmwareAssistantTab(TabPage page)
@@ -1058,6 +1133,8 @@ internal sealed class MainForm : Form
                 _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text, _aimPrecision.Value,
                 _leftTriggerDeadzone.Value, _rightTriggerDeadzone.Value, _outerDeadzone.Value, _responseSmoothing.Value);
             _profiles[name] = data;
+            if (!_savedProfile.Items.Contains(name)) _savedProfile.Items.Add(name);
+            _savedProfile.SelectedItem = name;
             Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
             File.WriteAllText(ProfilePath, JsonSerializer.Serialize(_profiles, new JsonSerializerOptions { WriteIndented = true }));
             MessageBox.Show($"Profil „{name}“ wurde auf diesem PC gespeichert.", "Wireless Controller Hub", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1077,6 +1154,8 @@ internal sealed class MainForm : Form
             }
         }
         catch { /* Invalid profile data must not prevent startup. */ }
+        _savedProfile.Items.Clear();
+        foreach (var name in _profiles.Keys.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)) _savedProfile.Items.Add(name);
         ApplySelectedProfile();
     }
 
@@ -1138,6 +1217,15 @@ internal sealed class MainForm : Form
         catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
+    private static Color ColorFromHue(float hue)
+    {
+        var h = ((hue % 360f) + 360f) % 360f / 60f;
+        var c = 1f; var x = 1f - Math.Abs(h % 2f - 1f);
+        var (r, g, b) = h switch { < 1 => (c, x, 0f), < 2 => (x, c, 0f), < 3 => (0f, c, x), < 4 => (0f, x, c), < 5 => (x, 0f, c), _ => (c, 0f, x) };
+        return Color.FromArgb((int)(r * 255), (int)(g * 255), (int)(b * 255));
+    }
+
+    private sealed record LedPreviewProfile(string Model, string Color, int Brightness, string Effect, DateTimeOffset SavedAt);
     private sealed record ControllerDesign(string Name, string Color, string Finish, int Detail, Dictionary<string, string> ComponentColors, DateTimeOffset SavedAt);
     private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
