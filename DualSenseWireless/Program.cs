@@ -29,26 +29,37 @@ internal sealed class MainForm : Form
     private readonly TrackBar _sensitivity = new() { Minimum = 1, Maximum = 10, Value = 5, TickFrequency = 1, Width = 340 };
     private readonly TrackBar _deadzone = new() { Minimum = 0, Maximum = 30, Value = 8, TickFrequency = 5, Width = 340 };
     private readonly TrackBar _vibration = new() { Minimum = 0, Maximum = 100, Value = 70, TickFrequency = 10, Width = 340 };
+    private readonly TrackBar _previewInput = new() { Minimum = -100, Maximum = 100, Value = 50, TickFrequency = 25, Width = 340 };
+    private readonly Label _sensitivityValue = new();
+    private readonly Label _deadzoneValue = new();
+    private readonly Label _vibrationValue = new();
+    private readonly Label _previewOutput = new();
     private readonly ComboBox _curve = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
     private readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
+    private readonly ComboBox _mapA = MappingCombo();
+    private readonly ComboBox _mapB = MappingCombo();
+    private readonly ComboBox _mapX = MappingCombo();
+    private readonly ComboBox _mapY = MappingCombo();
+    private readonly Dictionary<string, ControllerProfile> _profiles = new(StringComparer.OrdinalIgnoreCase);
+    private bool _loadingProfile;
 
     private string ProfilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WirelessControllerHub", "profile.json");
+        "WirelessControllerHub", "profiles.json");
 
     public MainForm()
     {
         Text = "Wireless Controller Hub";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(850, 700);
-        Size = new Size(1080, 850);
+        MinimumSize = new Size(900, 720);
+        Size = new Size(1120, 900);
         BackColor = Color.FromArgb(15, 19, 30);
         ForeColor = Color.White;
         Font = new Font("Segoe UI", 9.5f);
 
         var header = new Panel { Dock = DockStyle.Top, Height = 108, Padding = new Padding(26, 17, 24, 10), BackColor = Color.FromArgb(21, 28, 43) };
         header.Controls.Add(new Label { Text = "WIRELESS CONTROLLER HUB", Dock = DockStyle.Top, Height = 38, Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
-        header.Controls.Add(new Label { Text = "Controller verbinden und Profile verwalten · Windows 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
+        header.Controls.Add(new Label { Text = "Bluetooth · Controller-Profile · Stick-Tuning · Windows 10 / 11", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(190, 200, 218) });
 
         var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7) };
         var connectTab = new TabPage("Verbinden") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(20) };
@@ -59,7 +70,7 @@ internal sealed class MainForm : Form
         BuildPersonalizeTab(personalizeTab);
         Controls.Add(tabs);
         Controls.Add(header);
-        LoadProfile();
+        LoadProfiles();
         Shown += async (_, _) =>
         {
             await ScanDevicesAsync();
@@ -80,10 +91,7 @@ internal sealed class MainForm : Form
         _scanBluetooth.Text = "Bluetooth-Geräte suchen";
         StyleButton(_scanBluetooth, 185);
         _scanBluetooth.Click += async (_, _) => await ScanBluetoothAsync();
-        actions.Controls.Add(settings);
-        actions.Controls.Add(test);
-        actions.Controls.Add(_refresh);
-        actions.Controls.Add(_scanBluetooth);
+        actions.Controls.AddRange(new Control[] { settings, test, _refresh, _scanBluetooth });
 
         _status.Text = "Bereit";
         _status.Dock = DockStyle.Top;
@@ -95,16 +103,9 @@ internal sealed class MainForm : Form
         _summary.Height = 42;
         _summary.ForeColor = Color.FromArgb(190, 200, 218);
 
-        var bluetoothTitle = new Label
-        {
-            Text = "BLUETOOTH-GERÄTE IN REICHWEITE (KOPPLUNG)",
-            Dock = DockStyle.Top,
-            Height = 28,
-            ForeColor = Color.FromArgb(126, 177, 255),
-            Font = new Font("Segoe UI", 10, FontStyle.Bold),
-            Padding = new Padding(0, 5, 0, 0)
-        };
-
+        var bluetoothTitle = SectionLabel("BLUETOOTH-GERÄTE IN REICHWEITE (KOPPLUNG)");
+        bluetoothTitle.Dock = DockStyle.Top;
+        bluetoothTitle.Height = 30;
         _bluetoothDevices.Dock = DockStyle.Top;
         _bluetoothDevices.Height = 165;
         ConfigureList(_bluetoothDevices);
@@ -118,16 +119,9 @@ internal sealed class MainForm : Form
         _pairSelected.Click += async (_, _) => await PairSelectedDeviceAsync();
         pairingActions.Controls.Add(_pairSelected);
 
-        var connectedTitle = new Label
-        {
-            Text = "VON WINDOWS ERKANNTE CONTROLLER",
-            Dock = DockStyle.Top,
-            Height = 28,
-            ForeColor = Color.FromArgb(126, 177, 255),
-            Font = new Font("Segoe UI", 10, FontStyle.Bold),
-            Padding = new Padding(0, 5, 0, 0)
-        };
-
+        var connectedTitle = SectionLabel("VON WINDOWS ERKANNTE CONTROLLER");
+        connectedTitle.Dock = DockStyle.Top;
+        connectedTitle.Height = 30;
         _devices.Dock = DockStyle.Fill;
         ConfigureList(_devices);
         _devices.Columns.Add("Controller / Gerät", 280);
@@ -137,7 +131,7 @@ internal sealed class MainForm : Form
         var help = new Label
         {
             Dock = DockStyle.Bottom, Height = 74, ForeColor = Color.FromArgb(190, 200, 218),
-            Text = "Tipp: Versetze deinen Controller zuerst in den Bluetooth-Kopplungsmodus. Wähle ihn dann oben aus. Windows kann eine Bestätigung anzeigen.",
+            Text = "Tipp: Versetze deinen Controller zuerst in den Bluetooth-Kopplungsmodus. Windows kann beim Koppeln eine Bestätigung anzeigen.",
             Padding = new Padding(0, 10, 0, 0)
         };
 
@@ -150,6 +144,78 @@ internal sealed class MainForm : Form
         page.Controls.Add(_summary);
         page.Controls.Add(_status);
         page.Controls.Add(actions);
+    }
+
+    private void BuildPersonalizeTab(TabPage page)
+    {
+        var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+        panel.Controls.Add(SectionLabel("CONTROLLER-PROFIL"));
+        _profile.Items.AddRange(new object[] { "Standard", "Präzision", "Schnelle Reaktion", "Custom" });
+        _profile.SelectedIndex = 0;
+        _profile.SelectedIndexChanged += (_, _) => { if (!_loadingProfile) ApplySelectedProfile(); };
+        panel.Controls.Add(_profile);
+
+        panel.Controls.Add(SettingLabel("Stick-Empfindlichkeit"));
+        panel.Controls.Add(_sensitivityValue);
+        panel.Controls.Add(_sensitivity);
+        panel.Controls.Add(SettingLabel("Stick-Deadzone"));
+        panel.Controls.Add(_deadzoneValue);
+        panel.Controls.Add(_deadzone);
+        panel.Controls.Add(SettingLabel("Vibrationsstärke (Profilwert)"));
+        panel.Controls.Add(_vibrationValue);
+        panel.Controls.Add(_vibration);
+        panel.Controls.Add(SettingLabel("Reaktionskurve"));
+        _curve.Items.AddRange(new object[] { "Linear", "Sanft", "Direkt" });
+        _curve.SelectedIndex = 0;
+        panel.Controls.Add(_curve);
+
+        _sensitivity.ValueChanged += (_, _) => UpdateTuningPreview();
+        _deadzone.ValueChanged += (_, _) => UpdateTuningPreview();
+        _vibration.ValueChanged += (_, _) => UpdateValueLabels();
+        _curve.SelectedIndexChanged += (_, _) => UpdateTuningPreview();
+
+        panel.Controls.Add(SectionLabel("STICK-KURVEN-VORSCHAU"));
+        panel.Controls.Add(SettingLabel("Simulierter Stick-Eingang (kein Controller-Live-Signal)"));
+        panel.Controls.Add(_previewInput);
+        _previewInput.ValueChanged += (_, _) => UpdateTuningPreview();
+        panel.Controls.Add(_previewOutput);
+
+        panel.Controls.Add(SectionLabel("TASTENBELEGUNG – PROFIL VORBEREITEN"));
+        panel.Controls.Add(MappingRow("Aktion A wird zu", _mapA));
+        panel.Controls.Add(MappingRow("Aktion B wird zu", _mapB));
+        panel.Controls.Add(MappingRow("Aktion X wird zu", _mapX));
+        panel.Controls.Add(MappingRow("Aktion Y wird zu", _mapY));
+
+        var save = MakeButton("Profil speichern", 180);
+        save.Click += (_, _) => SaveProfile();
+        panel.Controls.Add(save);
+
+        var note = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(820, 0), Margin = new Padding(0, 18, 0, 0),
+            ForeColor = Color.Khaki,
+            Text = "TRANSPARENTER FUNKTIONSSTATUS: Empfindlichkeit, Deadzone und Kurve werden hier bereits mathematisch berechnet und in Profilen gespeichert; die Vorschau nutzt einen simulierten Eingang. Tastenbelegungen werden ebenfalls gespeichert. Noch werden diese Änderungen NICHT in Spiele oder zurück auf die Controller-Firmware übertragen. Dafür braucht die App eine Eingabe-Umleitung mit virtueller Controller-Ausgabe. Vibration ist vorerst ein gespeicherter Profilwert."
+        };
+        panel.Controls.Add(note);
+        page.Controls.Add(panel);
+        UpdateValueLabels();
+        UpdateTuningPreview();
+    }
+
+    private static ComboBox MappingCombo()
+    {
+        var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 210 };
+        combo.Items.AddRange(new object[] { "A", "B", "X", "Y", "LB", "RB", "LS", "RS" });
+        combo.SelectedIndex = 0;
+        return combo;
+    }
+
+    private static Control MappingRow(string label, ComboBox combo)
+    {
+        var row = new FlowLayoutPanel { Width = 520, Height = 42, WrapContents = false, Margin = new Padding(0, 3, 0, 3) };
+        row.Controls.Add(new Label { Text = label, Width = 190, Height = 30, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.White });
+        row.Controls.Add(combo);
+        return row;
     }
 
     private static void ConfigureList(ListView list)
@@ -169,13 +235,11 @@ internal sealed class MainForm : Form
         _pairSelected.Enabled = false;
         _status.Text = "Suche nach Bluetooth-Geräten …";
         _status.ForeColor = Color.Khaki;
-
         try
         {
             var found = await BluetoothPairingService.FindUnpairedDevicesAsync();
             _bluetoothDevices.BeginUpdate();
             _bluetoothDevices.Items.Clear();
-
             foreach (var device in found)
             {
                 var row = new ListViewItem(string.IsNullOrWhiteSpace(device.Name) ? "(Unbenanntes Gerät)" : device.Name);
@@ -184,11 +248,8 @@ internal sealed class MainForm : Form
                 row.Tag = device;
                 _bluetoothDevices.Items.Add(row);
             }
-
             _bluetoothDevices.EndUpdate();
-            _status.Text = found.Count > 0
-                ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden"
-                : "Keine koppelbaren Geräte gefunden";
+            _status.Text = found.Count > 0 ? $"{found.Count} noch nicht gekoppelte Bluetooth-Geräte gefunden" : "Keine koppelbaren Geräte gefunden";
             _status.ForeColor = found.Count > 0 ? Color.LightGreen : Color.Khaki;
             _summary.Text = found.Count > 0
                 ? "Wähle ein Gerät aus und klicke auf „Ausgewähltes Gerät koppeln“. Windows führt die Kopplung aus."
@@ -200,11 +261,7 @@ internal sealed class MainForm : Form
             _status.ForeColor = Color.Orange;
             _summary.Text = ex.Message + " Du kannst weiterhin die Windows-Bluetooth-Einstellungen öffnen.";
         }
-        finally
-        {
-            _scanBluetooth.Enabled = true;
-            _pairSelected.Enabled = true;
-        }
+        finally { _scanBluetooth.Enabled = true; _pairSelected.Enabled = true; }
     }
 
     private async Task PairSelectedDeviceAsync()
@@ -214,7 +271,6 @@ internal sealed class MainForm : Form
             MessageBox.Show("Bitte wähle zuerst ein Bluetooth-Gerät aus der Liste aus.", "Kein Gerät ausgewählt", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-
         if (_bluetoothDevices.SelectedItems[0].Tag is not DeviceInformation device)
         {
             MessageBox.Show("Die Geräteinformationen sind nicht mehr verfügbar. Bitte suche erneut.", "Gerät nicht verfügbar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -224,21 +280,16 @@ internal sealed class MainForm : Form
         _pairSelected.Enabled = false;
         _status.Text = $"Kopplung wird gestartet: {device.Name}";
         _status.ForeColor = Color.Khaki;
-
         try
         {
             var result = await BluetoothPairingService.PairAsync(device);
             var success = result.Status.ToString() is "Paired" or "AlreadyPaired";
             _status.Text = success ? $"Gekoppelt: {device.Name}" : $"Kopplung: {result.Status}";
             _status.ForeColor = success ? Color.LightGreen : Color.Orange;
-            MessageBox.Show(
-                success
-                    ? $"„{device.Name}“ wurde mit Windows gekoppelt. Falls nötig, verbinde den Controller anschließend über Windows oder starte eine neue Gerätesuche."
-                    : $"Windows konnte das Gerät nicht koppeln. Status: {result.Status}",
-                "Bluetooth-Kopplung",
-                MessageBoxButtons.OK,
-                success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
-
+            MessageBox.Show(success
+                ? $"„{device.Name}“ wurde mit Windows gekoppelt. Die anschließende Spiel-Kompatibilität hängt vom Controller und Spiel ab."
+                : $"Windows konnte das Gerät nicht koppeln. Status: {result.Status}",
+                "Bluetooth-Kopplung", MessageBoxButtons.OK, success ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             await ScanDevicesAsync();
             await ScanBluetoothAsync();
         }
@@ -248,64 +299,7 @@ internal sealed class MainForm : Form
             _status.ForeColor = Color.Orange;
             MessageBox.Show("Windows konnte das Gerät nicht koppeln.\n\n" + ex.Message, "Bluetooth-Kopplung", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        finally
-        {
-            _pairSelected.Enabled = true;
-        }
-    }
-
-    private void BuildPersonalizeTab(TabPage page)
-    {
-        var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
-        panel.Controls.Add(SectionLabel("CONTROLLER-PROFIL"));
-        panel.Controls.Add(_profile);
-        _profile.Items.AddRange(new object[] { "Standard", "Präzision", "Schnelle Reaktion", "Custom" });
-        _profile.SelectedIndex = 0;
-        panel.Controls.Add(SettingLabel("Stick-Empfindlichkeit"));
-        panel.Controls.Add(_sensitivity);
-        panel.Controls.Add(SettingLabel("Stick-Deadzone"));
-        panel.Controls.Add(_deadzone);
-        panel.Controls.Add(SettingLabel("Vibrationsstärke (Profilwert)"));
-        panel.Controls.Add(_vibration);
-        panel.Controls.Add(SettingLabel("Reaktionskurve"));
-        _curve.Items.AddRange(new object[] { "Linear", "Sanft", "Direkt" });
-        _curve.SelectedIndex = 0;
-        panel.Controls.Add(_curve);
-        var save = MakeButton("Profil speichern", 180);
-        save.Click += (_, _) => SaveProfile();
-        panel.Controls.Add(save);
-        var note = new Label
-        {
-            AutoSize = true, MaximumSize = new Size(790, 0), Margin = new Padding(0, 18, 0, 0),
-            ForeColor = Color.Khaki,
-            Text = "WICHTIG: Diese Werte werden aktuell als App-Profil gespeichert. Sie verändern noch nicht die Eingabesignale in Spielen oder die Firmware des Controllers. Dafür braucht es je nach Modell eine unterstützte Schnittstelle bzw. einen passenden Treiber. Wir zeigen keine Funktion als aktiv an, die dein Controller nicht unterstützt."
-        };
-        panel.Controls.Add(note);
-        page.Controls.Add(panel);
-    }
-
-    private static Label SectionLabel(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255), Margin = new Padding(0, 4, 0, 14) };
-    private static Label SettingLabel(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.White, Margin = new Padding(0, 12, 0, 2) };
-
-    private static Button MakeButton(string text, int width)
-    {
-        var button = new Button { Text = text, Width = width, Height = 38, Margin = new Padding(0, 0, 12, 0) };
-        StyleButton(button, width);
-        return button;
-    }
-
-    private static void StyleButton(Button button, int width)
-    {
-        button.Width = width; button.Height = 38; button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderSize = 0; button.BackColor = Color.FromArgb(49, 105, 190);
-        button.ForeColor = Color.White; button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-        button.Cursor = Cursors.Hand;
-    }
-
-    private static void OpenTarget(string target)
-    {
-        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        finally { _pairSelected.Enabled = true; }
     }
 
     private async Task ScanDevicesAsync()
@@ -363,35 +357,123 @@ internal sealed class MainForm : Form
         return terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
     }
 
+    private void ApplySelectedProfile()
+    {
+        var name = _profile.Text;
+        if (_profiles.TryGetValue(name, out var saved))
+        {
+            ApplyProfile(saved);
+            return;
+        }
+
+        var preset = name switch
+        {
+            "Präzision" => new ControllerProfile(name, 3, 12, 50, "Sanft", "A", "B", "X", "Y"),
+            "Schnelle Reaktion" => new ControllerProfile(name, 8, 4, 80, "Direkt", "A", "B", "X", "Y"),
+            "Custom" => new ControllerProfile(name, 5, 8, 70, "Linear", "A", "B", "X", "Y"),
+            _ => new ControllerProfile("Standard", 5, 8, 70, "Linear", "A", "B", "X", "Y")
+        };
+        ApplyProfile(preset);
+    }
+
+    private void ApplyProfile(ControllerProfile data)
+    {
+        _loadingProfile = true;
+        _sensitivity.Value = Math.Clamp(data.Sensitivity, 1, 10);
+        _deadzone.Value = Math.Clamp(data.Deadzone, 0, 30);
+        _vibration.Value = Math.Clamp(data.Vibration, 0, 100);
+        _curve.SelectedItem = data.Curve;
+        SelectMapping(_mapA, data.MapA);
+        SelectMapping(_mapB, data.MapB);
+        SelectMapping(_mapX, data.MapX);
+        SelectMapping(_mapY, data.MapY);
+        _loadingProfile = false;
+        UpdateValueLabels();
+        UpdateTuningPreview();
+    }
+
+    private static void SelectMapping(ComboBox combo, string value)
+    {
+        var index = combo.Items.IndexOf(value);
+        combo.SelectedIndex = index >= 0 ? index : 0;
+    }
+
     private void SaveProfile()
     {
         try
         {
-            var data = new ControllerProfile(_profile.Text, _sensitivity.Value, _deadzone.Value, _vibration.Value, _curve.Text);
+            var name = string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text;
+            var data = new ControllerProfile(name, _sensitivity.Value, _deadzone.Value, _vibration.Value,
+                _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text);
+            _profiles[name] = data;
             Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
-            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-            MessageBox.Show("Profil wurde auf diesem PC gespeichert.", "Wireless Controller Hub", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(_profiles, new JsonSerializerOptions { WriteIndented = true }));
+            MessageBox.Show($"Profil „{name}“ wurde auf diesem PC gespeichert.", "Wireless Controller Hub", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex) { MessageBox.Show("Profil konnte nicht gespeichert werden: " + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private void LoadProfile()
+    private void LoadProfiles()
     {
         try
         {
-            if (!File.Exists(ProfilePath)) return;
-            var data = JsonSerializer.Deserialize<ControllerProfile>(File.ReadAllText(ProfilePath));
-            if (data is null) return;
-            _profile.SelectedItem = data.Name;
-            if (_profile.SelectedIndex < 0) _profile.SelectedIndex = 3;
-            _sensitivity.Value = Math.Clamp(data.Sensitivity, 1, 10);
-            _deadzone.Value = Math.Clamp(data.Deadzone, 0, 30);
-            _vibration.Value = Math.Clamp(data.Vibration, 0, 100);
-            _curve.SelectedItem = data.Curve;
+            if (File.Exists(ProfilePath))
+            {
+                var loaded = JsonSerializer.Deserialize<Dictionary<string, ControllerProfile>>(File.ReadAllText(ProfilePath));
+                if (loaded is not null)
+                    foreach (var entry in loaded) _profiles[entry.Key] = entry.Value;
+            }
         }
-        catch { /* A damaged profile must not prevent the app from starting. */ }
+        catch { /* Invalid profile data must not prevent startup. */ }
+        ApplySelectedProfile();
+    }
+
+    private void UpdateValueLabels()
+    {
+        _sensitivityValue.Text = $"Wert: {_sensitivity.Value}/10";
+        _deadzoneValue.Text = $"Deadzone: {_deadzone.Value}%";
+        _vibrationValue.Text = $"Profilwert: {_vibration.Value}%";
+    }
+
+    private void UpdateTuningPreview()
+    {
+        UpdateValueLabels();
+        var input = _previewInput.Value / 100.0;
+        var curve = _curve.Text switch
+        {
+            "Sanft" => StickCurve.Soft,
+            "Direkt" => StickCurve.Direct,
+            _ => StickCurve.Linear
+        };
+        var output = ControllerTuning.TransformAxis(input, _deadzone.Value / 100.0, _sensitivity.Value, curve);
+        _previewOutput.Text = $"Berechneter Ausgang: {output * 100:0.0}% (simulierter Eingang: {_previewInput.Value}%)";
+    }
+
+    private static Label SectionLabel(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255), Margin = new Padding(0, 12, 0, 8) };
+    private static Label SettingLabel(string text) => new() { Text = text, AutoSize = true, ForeColor = Color.White, Margin = new Padding(0, 10, 0, 2) };
+
+    private static Button MakeButton(string text, int width)
+    {
+        var button = new Button { Text = text, Width = width, Height = 38, Margin = new Padding(0, 0, 12, 0) };
+        StyleButton(button, width);
+        return button;
+    }
+
+    private static void StyleButton(Button button, int width)
+    {
+        button.Width = width; button.Height = 38; button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0; button.BackColor = Color.FromArgb(49, 105, 190);
+        button.ForeColor = Color.White; button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+        button.Cursor = Cursors.Hand;
+    }
+
+    private static void OpenTarget(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception ex) { MessageBox.Show("Windows konnte die Seite nicht öffnen.\n" + ex.Message, "Fehler", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private sealed record ControllerInfo(string Name, string Connection, string Id);
-    private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve);
+    private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
+        string MapA, string MapB, string MapX, string MapY);
 }
