@@ -16,12 +16,11 @@ internal static class BluetoothPairingService
         var classicSelector = BluetoothDevice.GetDeviceSelectorFromPairingState(false);
         var leSelector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(false);
 
-        var classicTask = DeviceInformation.FindAllAsync(classicSelector).AsTask();
-        var leTask = DeviceInformation.FindAllAsync(leSelector).AsTask();
-        await Task.WhenAll(classicTask, leTask);
+        var classicDevices = await DeviceInformation.FindAllAsync(classicSelector);
+        var leDevices = await DeviceInformation.FindAllAsync(leSelector);
 
-        return classicTask.Result
-            .Concat(leTask.Result)
+        return classicDevices
+            .Concat(leDevices)
             .Where(device => device.Pairing.CanPair)
             .GroupBy(device => device.Id, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
