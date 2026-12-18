@@ -1,0 +1,28 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish single-file Windows app
+        run: dotnet publish .\DualSenseWireless\DualSenseWireless.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
+      - name: Package executable
+        run: Compress-Archive -Path .\DualSenseWireless\bin\Release\net8.0-windows\win-x64\publish\* -DestinationPath .\DualSenseWireless-Windows-x64.zip
+      - name: Upload downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DualSenseWireless-Windows-x64
+          path: .\DualSenseWireless-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
