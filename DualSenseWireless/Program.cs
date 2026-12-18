@@ -13,7 +13,34 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        using var chooser = new StartupDeviceDialog();
+        if (chooser.ShowDialog() != DialogResult.OK) return;
+        Application.Run(new MainForm(chooser.SelectedMode));
+    }
+}
+
+internal enum WorkspaceMode { Controller, Mouse, Keyboard }
+
+internal sealed class StartupDeviceDialog : Form
+{
+    public WorkspaceMode SelectedMode { get; private set; } = WorkspaceMode.Controller;
+    public StartupDeviceDialog()
+    {
+        Text = "Wireless Controller Hub · Workspace"; StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+        ClientSize = new Size(620, 330); BackColor = Color.FromArgb(15, 19, 30); ForeColor = Color.White; Font = new Font("Segoe UI", 10);
+        Controls.Add(new Label { Text = "WÄHLE DEINEN WORKSPACE", Location = new Point(28, 24), Size = new Size(560, 42), Font = new Font("Segoe UI", 19, FontStyle.Bold), ForeColor = Color.FromArgb(126, 177, 255) });
+        Controls.Add(new Label { Text = "Was möchtest du konfigurieren?", Location = new Point(30, 72), Size = new Size(540, 28), ForeColor = Color.FromArgb(190, 200, 218) });
+        AddChoice("🎮  CONTROLLER", "DualSense, Gamepads und Controller-Profile", WorkspaceMode.Controller, 112);
+        AddChoice("🖱  MAUS", "Zeiger- und Mausprofil-Einstellungen", WorkspaceMode.Mouse, 178);
+        AddChoice("⌨  TASTATUR", "Tasten- und Tastaturprofile", WorkspaceMode.Keyboard, 244);
+    }
+    private void AddChoice(string title, string description, WorkspaceMode mode, int top)
+    {
+        var button = new Button { Text = title + "     ·     " + description, Location = new Point(28, top), Size = new Size(564, 52), TextAlign = ContentAlignment.MiddleLeft, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(29, 42, 63), ForeColor = Color.White, Font = new Font("Segoe UI", 10, FontStyle.Bold), Cursor = Cursors.Hand };
+        button.FlatAppearance.BorderColor = Color.FromArgb(59, 91, 137);
+        button.Click += (_, _) => { SelectedMode = mode; DialogResult = DialogResult.OK; Close(); };
+        Controls.Add(button);
     }
 }
 
@@ -42,13 +69,21 @@ internal sealed class MainForm : Form
     private readonly ComboBox _mapY = MappingCombo();
     private readonly Dictionary<string, ControllerProfile> _profiles = new(StringComparer.OrdinalIgnoreCase);
     private bool _loadingProfile;
+    private readonly TrackBar _mouseSensitivity = new() { Minimum = 1, Maximum = 20, Value = 10, TickFrequency = 1, Width = 420 };
+    private readonly TrackBar _mouseAcceleration = new() { Minimum = 0, Maximum = 10, Value = 0, TickFrequency = 1, Width = 420 };
+    private readonly TrackBar _keyboardRepeat = new() { Minimum = 1, Maximum = 10, Value = 5, TickFrequency = 1, Width = 420 };
+    private readonly TrackBar _keyboardDelay = new() { Minimum = 1, Maximum = 10, Value = 4, TickFrequency = 1, Width = 420 };
+    private readonly Label _inputSettingsStatus = new();
+    private WorkspaceMode _startupMode;
+    private string InputSettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "input-settings.json");
 
     private string ProfilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "WirelessControllerHub", "profiles.json");
 
-    public MainForm()
+    public MainForm(WorkspaceMode startupMode)
     {
+        _startupMode = startupMode;
         Text = "Wireless Controller Hub";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(900, 720);
@@ -72,18 +107,21 @@ internal sealed class MainForm : Form
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         var connectTab = new TabPage("Verbinden") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(20) };
-        var personalizeTab = new TabPage("Personalisieren") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
-        tabs.TabPages.Add(connectTab);
-        tabs.TabPages.Add(personalizeTab);
-        BuildConnectTab(connectTab);
-        BuildPersonalizeTab(personalizeTab);
+        var personalizeTab = new TabPage("Controller") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
+        var inputTab = new TabPage("Maus & Tastatur") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab);
         Controls.Add(tabs);
         Controls.Add(header);
-        LoadProfiles();
+        LoadProfiles(); LoadInputSettings();
+        tabs.SelectedIndex = _startupMode switch { WorkspaceMode.Mouse or WorkspaceMode.Keyboard => 2, _ => 0 };
         Shown += async (_, _) =>
         {
-            await ScanDevicesAsync();
-            await ScanBluetoothAsync();
+            var targetOpacity = Opacity; Opacity = 0;
+            using var fade = new System.Windows.Forms.Timer { Interval = 15 };
+            fade.Tick += (_, _) => { Opacity = Math.Min(targetOpacity, Opacity + 0.08); if (Opacity >= targetOpacity) fade.Stop(); };
+            fade.Start();
+            await ScanDevicesAsync(); await ScanBluetoothAsync();
         };
     }
 
@@ -209,6 +247,50 @@ internal sealed class MainForm : Form
         page.Controls.Add(panel);
         UpdateValueLabels();
         UpdateTuningPreview();
+    }
+
+    private void BuildInputTab(TabPage page)
+    {
+        var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(4) };
+        panel.Controls.Add(SectionLabel("MAUS-PROFIL"));
+        panel.Controls.Add(SettingLabel("Zeiger-Empfindlichkeit (Profilwert)")); panel.Controls.Add(_mouseSensitivity);
+        panel.Controls.Add(SettingLabel("Beschleunigung (Profilwert)")); panel.Controls.Add(_mouseAcceleration);
+        panel.Controls.Add(SectionLabel("TASTATUR-PROFIL"));
+        panel.Controls.Add(SettingLabel("Tasten-Wiederholrate (Profilwert)")); panel.Controls.Add(_keyboardRepeat);
+        panel.Controls.Add(SettingLabel("Wiederholverzögerung (Profilwert)")); panel.Controls.Add(_keyboardDelay);
+        var save = MakeButton("Maus- & Tastaturprofil speichern", 290); save.Click += (_, _) => SaveInputSettings(); panel.Controls.Add(save);
+        _inputSettingsStatus.AutoSize = true; _inputSettingsStatus.MaximumSize = new Size(820, 0);
+        _inputSettingsStatus.ForeColor = Color.Khaki; _inputSettingsStatus.Margin = new Padding(0, 16, 0, 0);
+        _inputSettingsStatus.Text = "Diese Werte werden als App-Profil gespeichert. Sie verändern noch nicht die Windows-weite Maus-/Tastatureingabe und werden nicht automatisch in Spiele übertragen.";
+        panel.Controls.Add(_inputSettingsStatus); page.Controls.Add(panel);
+    }
+
+    private void SaveInputSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(InputSettingsPath)!);
+            var data = new { MouseSensitivity = _mouseSensitivity.Value, MouseAcceleration = _mouseAcceleration.Value, KeyboardRepeat = _keyboardRepeat.Value, KeyboardDelay = _keyboardDelay.Value };
+            File.WriteAllText(InputSettingsPath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+            _inputSettingsStatus.Text = "Profil lokal gespeichert. Hinweis: Es ist noch keine systemweite oder spielinterne Änderung aktiv.";
+            _inputSettingsStatus.ForeColor = Color.LightGreen;
+        }
+        catch (Exception ex) { _inputSettingsStatus.Text = "Speichern fehlgeschlagen: " + ex.Message; _inputSettingsStatus.ForeColor = Color.Orange; }
+    }
+
+    private void LoadInputSettings()
+    {
+        try
+        {
+            if (!File.Exists(InputSettingsPath)) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(InputSettingsPath));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("MouseSensitivity", out var ms)) _mouseSensitivity.Value = Math.Clamp(ms.GetInt32(), 1, 20);
+            if (root.TryGetProperty("MouseAcceleration", out var ma)) _mouseAcceleration.Value = Math.Clamp(ma.GetInt32(), 0, 10);
+            if (root.TryGetProperty("KeyboardRepeat", out var kr)) _keyboardRepeat.Value = Math.Clamp(kr.GetInt32(), 1, 10);
+            if (root.TryGetProperty("KeyboardDelay", out var kd)) _keyboardDelay.Value = Math.Clamp(kd.GetInt32(), 1, 10);
+        }
+        catch { _inputSettingsStatus.Text = "Gespeicherte Eingabeprofile konnten nicht geladen werden; Standardwerte werden verwendet."; }
     }
 
     private static ComboBox MappingCombo()
