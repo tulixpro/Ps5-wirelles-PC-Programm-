@@ -57,6 +57,10 @@ internal sealed class MainForm : Form
     private readonly TrackBar _deadzone = new() { Minimum = 0, Maximum = 30, Value = 8, TickFrequency = 5, Width = 340 };
     private readonly TrackBar _vibration = new() { Minimum = 0, Maximum = 100, Value = 70, TickFrequency = 10, Width = 340 };
     private readonly TrackBar _aimPrecision = new() { Minimum = 0, Maximum = 100, Value = 35, TickFrequency = 10, Width = 340 };
+    private readonly TrackBar _leftTriggerDeadzone = new() { Minimum = 0, Maximum = 50, Value = 5, TickFrequency = 5, Width = 340 };
+    private readonly TrackBar _rightTriggerDeadzone = new() { Minimum = 0, Maximum = 50, Value = 5, TickFrequency = 5, Width = 340 };
+    private readonly TrackBar _outerDeadzone = new() { Minimum = 80, Maximum = 100, Value = 100, TickFrequency = 2, Width = 340 };
+    private readonly TrackBar _responseSmoothing = new() { Minimum = 0, Maximum = 100, Value = 0, TickFrequency = 10, Width = 340 };
     private readonly Label _aimPrecisionValue = new();
     private readonly TrackBar _previewInput = new() { Minimum = -100, Maximum = 100, Value = 50, TickFrequency = 25, Width = 340 };
     private readonly Label _sensitivityValue = new();
@@ -239,6 +243,14 @@ internal sealed class MainForm : Form
         _curve.SelectedIndex = 0;
         panel.Controls.Add(_curve);
 
+        panel.Controls.Add(SectionLabel("ERWEITERTE XBOX-PROFILWERTE"));
+        panel.Controls.Add(SettingLabel("Linker Trigger: Deadzone (%)")); panel.Controls.Add(_leftTriggerDeadzone);
+        panel.Controls.Add(SettingLabel("Rechter Trigger: Deadzone (%)")); panel.Controls.Add(_rightTriggerDeadzone);
+        panel.Controls.Add(SettingLabel("Stick-Maximalbereich (%)")); panel.Controls.Add(_outerDeadzone);
+        panel.Controls.Add(SettingLabel("Eingabe-Glättung (Profilwert)")); panel.Controls.Add(_responseSmoothing);
+        panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.Khaki,
+            Text = "Diese erweiterten Werte werden im lokalen Profil gespeichert und im Firmware-Simulator geprüft. Sie verändern den Xbox-Controller und Spiele noch nicht direkt." });
+
         _sensitivity.ValueChanged += (_, _) => UpdateTuningPreview();
         _deadzone.ValueChanged += (_, _) => UpdateTuningPreview();
         _vibration.ValueChanged += (_, _) => UpdateValueLabels();
@@ -301,6 +313,7 @@ internal sealed class MainForm : Form
         });
 
         var hardwareStatus = new Label { AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.Khaki, Margin = new Padding(0, 12, 0, 8), Text = "Xbox-Gerätestatus: Noch nicht aktualisiert. Verbinde den Controller per USB oder Bluetooth und aktualisiere die Geräteliste." };
+        var batteryStatus = new Label { AutoSize = true, MaximumSize = new Size(850, 0), ForeColor = Color.Khaki, Text = "Controller-Akku: Noch nicht abgefragt. Windows stellt den Akkustand dieses Xbox-Modells möglicherweise nicht über eine öffentliche Geräte-Schnittstelle bereit." };
         var refresh = MakeButton("Xbox-Gerätestatus aktualisieren", 270);
         refresh.Click += async (_, _) =>
         {
@@ -310,8 +323,13 @@ internal sealed class MainForm : Form
                 ? $"Xbox-Gerätestatus: Windows meldet {xboxCount} Xbox-Gerät(e). Verbindung über USB oder Bluetooth; Firmware-Schreibzugriff ist nicht verfügbar."
                 : "Xbox-Gerätestatus: Kein Xbox-Controller in der Windows-Geräteliste erkannt. Prüfe USB-Kabel, Bluetooth-Kopplung und Windows Gamecontroller.";
             hardwareStatus.ForeColor = xboxCount > 0 ? Color.LightGreen : Color.Khaki;
+            batteryStatus.Text = xboxCount > 0
+                ? "Controller-Akku: Windows-Gerät erkannt, aber kein verlässlicher Prozentwert über die aktuell verwendete Windows-Geräteinventarisierung verfügbar. Es wird kein PC-Akkuwert als Controller-Akku ausgegeben."
+                : "Controller-Akku: Nicht verfügbar – zuerst einen Xbox-Controller verbinden.";
+            batteryStatus.ForeColor = Color.Khaki;
         };
         panel.Controls.Add(hardwareStatus);
+        panel.Controls.Add(batteryStatus);
         panel.Controls.Add(refresh);
 
         panel.Controls.Add(SectionLabel("SIMULIERTE FIRMWARE-KONFIGURATION"));
@@ -327,7 +345,11 @@ internal sealed class MainForm : Form
                     Sensitivity: _sensitivity.Value,
                     DeadzonePercent: _deadzone.Value,
                     ResponseCurve: _curve.SelectedItem?.ToString() ?? "Linear",
-                    VibrationPreference: _vibration.Value);
+                    VibrationPreference: _vibration.Value,
+                    LeftTriggerDeadzone: _leftTriggerDeadzone.Value,
+                    RightTriggerDeadzone: _rightTriggerDeadzone.Value,
+                    OuterDeadzone: _outerDeadzone.Value,
+                    ResponseSmoothing: _responseSmoothing.Value);
                 var result = XboxFirmwareSandbox.ValidateAndStage(config);
                 testResult.Text = $"SIMULATION ERFOLGREICH · Protokoll v{result.ProtocolVersion}\nPaketgröße: {result.PackageBytes} Byte · SHA-256: {result.Sha256}\nStatus: {result.Status}\nEs wurde ausschließlich lokal im Arbeitsspeicher simuliert. Kein Controller wurde beschrieben.";
                 testResult.ForeColor = Color.LightGreen;
@@ -594,6 +616,10 @@ internal sealed class MainForm : Form
         _deadzone.Value = Math.Clamp(data.Deadzone, 0, 30);
         _vibration.Value = Math.Clamp(data.Vibration, 0, 100);
         _aimPrecision.Value = Math.Clamp(data.AimPrecision, 0, 100);
+        _leftTriggerDeadzone.Value = Math.Clamp(data.LeftTriggerDeadzone, 0, 50);
+        _rightTriggerDeadzone.Value = Math.Clamp(data.RightTriggerDeadzone, 0, 50);
+        _outerDeadzone.Value = Math.Clamp(data.OuterDeadzone, 80, 100);
+        _responseSmoothing.Value = Math.Clamp(data.ResponseSmoothing, 0, 100);
         _curve.SelectedItem = data.Curve;
         SelectMapping(_mapA, data.MapA);
         SelectMapping(_mapB, data.MapB);
@@ -617,7 +643,8 @@ internal sealed class MainForm : Form
             var game = string.IsNullOrWhiteSpace(_gameProfile.Text) ? "Allgemein" : _gameProfile.Text;
             var name = game + " · " + (string.IsNullOrWhiteSpace(_profile.Text) ? "Custom" : _profile.Text);
             var data = new ControllerProfile(name, _sensitivity.Value, _deadzone.Value, _vibration.Value,
-                _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text, _aimPrecision.Value);
+                _curve.Text, _mapA.Text, _mapB.Text, _mapX.Text, _mapY.Text, _aimPrecision.Value,
+                _leftTriggerDeadzone.Value, _rightTriggerDeadzone.Value, _outerDeadzone.Value, _responseSmoothing.Value);
             _profiles[name] = data;
             Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
             File.WriteAllText(ProfilePath, JsonSerializer.Serialize(_profiles, new JsonSerializerOptions { WriteIndented = true }));
@@ -689,5 +716,6 @@ internal sealed class MainForm : Form
 
     private sealed record ControllerInfo(string Name, string Family, string Connection, string Id);
     private sealed record ControllerProfile(string Name, int Sensitivity, int Deadzone, int Vibration, string Curve,
-        string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0);
+        string MapA, string MapB, string MapX, string MapY, int AimPrecision = 0,
+        int LeftTriggerDeadzone = 5, int RightTriggerDeadzone = 5, int OuterDeadzone = 100, int ResponseSmoothing = 0);
 }
