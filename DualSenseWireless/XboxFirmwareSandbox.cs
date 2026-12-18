@@ -8,7 +8,11 @@ internal sealed record XboxFirmwareConfiguration(
     int Sensitivity,
     int DeadzonePercent,
     string ResponseCurve,
-    int VibrationPreference);
+    int VibrationPreference,
+    int LeftTriggerDeadzone,
+    int RightTriggerDeadzone,
+    int OuterDeadzone,
+    int ResponseSmoothing);
 
 internal sealed record XboxFirmwareSimulationResult(
     int ProtocolVersion,
@@ -36,6 +40,12 @@ internal static class XboxFirmwareSandbox
             throw new ArgumentOutOfRangeException(nameof(configuration), "Deadzone muss zwischen 0 und 30 Prozent liegen.");
         if (configuration.VibrationPreference is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(configuration), "Vibrationswert muss zwischen 0 und 100 liegen.");
+        if (configuration.LeftTriggerDeadzone is < 0 or > 50 || configuration.RightTriggerDeadzone is < 0 or > 50)
+            throw new ArgumentOutOfRangeException(nameof(configuration), "Trigger-Deadzones müssen zwischen 0 und 50 Prozent liegen.");
+        if (configuration.OuterDeadzone is < 80 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(configuration), "Stick-Maximalbereich muss zwischen 80 und 100 Prozent liegen.");
+        if (configuration.ResponseSmoothing is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(configuration), "Eingabe-Glättung muss zwischen 0 und 100 liegen.");
         if (configuration.ResponseCurve is not ("Linear" or "Sanft" or "Direkt"))
             throw new ArgumentException("Unbekannte Reaktionskurve.", nameof(configuration));
 
