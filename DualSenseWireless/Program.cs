@@ -120,8 +120,9 @@ internal sealed class MainForm : Form
         var personalizeTab = new TabPage("Controller") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var inputTab = new TabPage("Maus & Tastatur") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
         var firmwareTab = new TabPage("Xbox Firmware Lab") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(24) };
-        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab);
-        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab);
+        var studioTab = new TabPage("Controller Studio") { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
+        tabs.TabPages.Add(connectTab); tabs.TabPages.Add(personalizeTab); tabs.TabPages.Add(inputTab); tabs.TabPages.Add(firmwareTab); tabs.TabPages.Add(studioTab);
+        BuildConnectTab(connectTab); BuildPersonalizeTab(personalizeTab); BuildInputTab(inputTab); BuildFirmwareLabTab(firmwareTab); BuildControllerStudioTab(studioTab);
         Controls.Add(tabs);
         Controls.Add(header);
         LoadProfiles(); LoadInputSettings();
@@ -300,6 +301,104 @@ internal sealed class MainForm : Form
         _inputSettingsStatus.ForeColor = Color.Khaki; _inputSettingsStatus.Margin = new Padding(0, 16, 0, 0);
         _inputSettingsStatus.Text = "Diese Werte werden als App-Profil gespeichert. Sie verändern noch nicht die Windows-weite Maus-/Tastatureingabe und werden nicht automatisch in Spiele übertragen.";
         panel.Controls.Add(_inputSettingsStatus); page.Controls.Add(panel);
+    }
+
+    private void BuildControllerStudioTab(TabPage page)
+    {
+        var root = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var intro = new Label
+        {
+            Dock = DockStyle.Top, Height = 58, ForeColor = Color.FromArgb(190, 200, 218),
+            Text = "CONTROLLER STUDIO · Eigene lokale Feinabstimmung für Xbox-Profile. Werte werden auf diesem PC gespeichert; sie werden nicht direkt in Xbox-Firmware oder Spiele geschrieben."
+        };
+        var sections = new TabControl { Dock = DockStyle.Fill };
+        var controls = new Dictionary<string, TrackBar>(StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        void AddPage(string title, params (string Key, string Label, int Min, int Max, int Initial, int Tick)[] sliders)
+        {
+            var tab = new TabPage(title) { BackColor = BackColor, ForeColor = ForeColor, Padding = new Padding(18) };
+            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+            foreach (var item in sliders)
+            {
+                var group = new GroupBox { Text = item.Label, Width = 690, Height = 88, ForeColor = Color.FromArgb(190, 210, 240), Padding = new Padding(12, 8, 12, 6), Margin = new Padding(4, 6, 4, 6) };
+                var bar = new TrackBar { Minimum = item.Min, Maximum = item.Max, Value = item.Initial, TickFrequency = item.Tick, Width = 630, Height = 48, Tag = item.Key };
+                var valueLabel = new Label { AutoSize = true, ForeColor = Color.White, Dock = DockStyle.Right, Text = item.Initial.ToString() };
+                bar.ValueChanged += (_, _) => { valueLabel.Text = bar.Value.ToString(); values[item.Key] = bar.Value; };
+                controls[item.Key] = bar; values[item.Key] = item.Initial;
+                group.Controls.Add(bar); group.Controls.Add(valueLabel); flow.Controls.Add(group);
+            }
+            tab.Controls.Add(flow); sections.TabPages.Add(tab);
+        }
+
+        AddPage("Sticks",
+            ("left-stick-deadzone", "Linker Stick · Deadzone (%)", 0, 30, 8, 2),
+            ("right-stick-deadzone", "Rechter Stick · Deadzone (%)", 0, 30, 8, 2),
+            ("left-stick-max", "Linker Stick · Maximalbereich (%)", 80, 100, 100, 2),
+            ("right-stick-max", "Rechter Stick · Maximalbereich (%)", 80, 100, 100, 2),
+            ("left-stick-smoothing", "Linker Stick · Glättung (%)", 0, 100, 0, 10),
+            ("right-stick-smoothing", "Rechter Stick · Glättung (%)", 0, 100, 0, 10));
+        AddPage("Trigger",
+            ("left-trigger-deadzone", "Linker Trigger · Deadzone (%)", 0, 50, 5, 5),
+            ("right-trigger-deadzone", "Rechter Trigger · Deadzone (%)", 0, 50, 5, 5),
+            ("left-trigger-sensitivity", "Linker Trigger · Empfindlichkeit", 1, 10, 5, 1),
+            ("right-trigger-sensitivity", "Rechter Trigger · Empfindlichkeit", 1, 10, 5, 1));
+        AddPage("Vibration",
+            ("vibration-left", "Linker Vibrationsmotor · Profilwert (%)", 0, 100, 70, 10),
+            ("vibration-right", "Rechter Vibrationsmotor · Profilwert (%)", 0, 100, 70, 10),
+            ("vibration-trigger", "Trigger-Effekt · Profilwert (%)", 0, 100, 0, 10));
+        AddPage("Weitere",
+            ("gyro-sensitivity", "Bewegungssteuerung · Profilwert", 0, 100, 50, 10),
+            ("stick-response", "Stick-Reaktionskurve · Profilwert", 0, 100, 50, 10),
+            ("button-repeat", "Wiederholrate · Profilwert", 1, 20, 5, 1));
+
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
+        var save = MakeButton("Studio-Profil speichern", 210);
+        var reset = MakeButton("Studio zurücksetzen", 190);
+        var status = new Label { AutoSize = true, ForeColor = Color.FromArgb(190, 200, 218), Padding = new Padding(10, 10, 0, 0), Text = "Noch nicht gespeichert." };
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WirelessControllerHub", "controller-studio.json");
+        try
+        {
+            if (File.Exists(path))
+            {
+                var loaded = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(path));
+                if (loaded is not null)
+                    foreach (var entry in loaded)
+                        if (controls.TryGetValue(entry.Key, out var bar)) bar.Value = Math.Clamp(entry.Value, bar.Minimum, bar.Maximum);
+            }
+        }
+        catch { status.Text = "Gespeicherte Studio-Werte konnten nicht geladen werden; Standardwerte aktiv."; }
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
+                status.Text = "Studio-Profil lokal gespeichert.";
+                status.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex) { status.Text = "Speichern fehlgeschlagen: " + ex.Message; status.ForeColor = Color.Orange; }
+        };
+        reset.Click += (_, _) =>
+        {
+            foreach (var bar in controls.Values) bar.Value = bar.Tag?.ToString() switch
+            {
+                "left-stick-deadzone" or "right-stick-deadzone" => 8,
+                "left-stick-max" or "right-stick-max" => 100,
+                "left-stick-smoothing" or "right-stick-smoothing" => 0,
+                "left-trigger-deadzone" or "right-trigger-deadzone" => 5,
+                "left-trigger-sensitivity" or "right-trigger-sensitivity" => 5,
+                "vibration-left" or "vibration-right" => 70,
+                "vibration-trigger" => 0,
+                "gyro-sensitivity" or "stick-response" => 50,
+                "button-repeat" => 5,
+                _ => bar.Minimum
+            };
+            status.Text = "Standardwerte wiederhergestellt – noch nicht gespeichert.";
+            status.ForeColor = Color.FromArgb(190, 200, 218);
+        };
+        footer.Controls.Add(save); footer.Controls.Add(reset); footer.Controls.Add(status);
+        root.Controls.Add(sections); root.Controls.Add(footer); root.Controls.Add(intro);
+        page.Controls.Add(root);
     }
 
     private void BuildFirmwareLabTab(TabPage page)
