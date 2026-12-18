@@ -1,58 +1,92 @@
 # Wireless Controller Hub for Windows
 
-A Windows desktop companion for native Bluetooth discovery/pairing, Windows controller detection, controller tuning profiles, and saved mouse/keyboard preference profiles.
+A Windows companion app for discovering and pairing Bluetooth controllers, checking Windows controller visibility, and saving controller and desktop input profiles.
 
-## Supported platform
+> **Current scope:** Bluetooth pairing is handled by Windows. Controller tuning profiles are saved and can be previewed inside the app; live remapping or sensitivity changes inside games are not yet implemented.
+
+## At a glance
+
 - Windows 10 version 2004 (build 19041) or later, and Windows 11
 - Built-in Bluetooth or a compatible USB Bluetooth adapter
-- Self-contained Windows x64 publish (no separate .NET runtime installation required)
+- Windows x64 self-contained build
+- Controller families identified when Windows exposes recognizable device information: PS5 DualSense, PS4 DualShock, Xbox, and other HID/gamepad devices
+- Per-game controller profiles and saved mouse/keyboard preference profiles
 
-## Bluetooth discovery and pairing
-1. Turn on Bluetooth in Windows.
-2. Put the controller into Bluetooth pairing mode (the button combination differs by model; follow the manufacturer's instructions).
-3. Open **Wireless Controller Hub**, choose the Controller workspace, and start the 12-second in-app Bluetooth scan.
-4. Select the controller in **Bluetooth-Geräte in Reichweite** and choose **Ausgewähltes Gerät koppeln**.
-5. Windows handles any required confirmation and authentication UI.
-6. Select **Controller aktualisieren** to refresh the list of devices currently exposed by Windows.
+## Download the app
 
-The app actively listens for nearby unpaired classic Bluetooth and Bluetooth LE devices using Windows `DeviceWatcher`, then uses `DeviceInformation.Pairing.PairAsync()` for the selected device. Windows remains responsible for Bluetooth authentication and any required confirmation UI. This is native Windows pairing, not a custom Bluetooth radio implementation. If the PC has no Bluetooth hardware, software alone cannot add Bluetooth capability; a compatible adapter is required.
+1. Open the repository's [Actions page](https://github.com/tulixpro/Ps5-wirelles-PC-Programm-/actions).
+2. Select the newest successful **Build Windows app** run on the `main` branch.
+3. In **Artifacts**, download `DualSenseWireless-Windows-x64`.
+4. Extract the ZIP and start `DualSenseWireless.exe`.
 
-The discovery list focuses on nearby, not-yet-paired Bluetooth devices. A controller must be in pairing mode and visible to Windows to appear. Discovery and pairing behavior can vary by controller and Bluetooth adapter.
+Only download builds from this repository. Windows may show its normal security prompts; review the publisher and file before choosing whether to run it. The app does not silently install controller drivers.
 
-## Startup workspace and input profiles
-- On launch, choose Controller, Mouse, or Keyboard workspace.
-- The main window includes a controller area and a combined mouse/keyboard profile area.
-- Mouse profile preferences: pointer sensitivity and acceleration.
-- Keyboard profile preferences: key repeat rate and repeat delay.
-- Preferences are saved locally in `%LOCALAPPDATA%\\WirelessControllerHub\\input-settings.json`.
-- The app uses a short fade-in when opening.
+## Pair a controller over Bluetooth
 
-**Important:** mouse and keyboard values are currently app-side profile preferences only. They do not change Windows-wide pointer/keyboard behavior and are not injected into games. The startup chooser is a workspace selector, not a hardware/device driver selector.
+### 1. Prepare Windows
 
-## Controller tuning profiles
-The **Personalisieren** tab currently provides:
-- Sensitivity from 1 to 10
-- Stick deadzone from 0% to 30%
-- Linear, soft, and direct response curves
-- A simulated stick-input preview that calculates the transformed output
-- Profile presets (Standard, Präzision, Schnelle Reaktion, Custom)
-- Editable A/B/X/Y-to-button mapping preferences saved in each profile
-- A vibration preference value
+- Turn on Bluetooth in **Settings → Bluetooth & devices**.
+- Make sure the PC has a working Bluetooth radio. If it does not, a compatible USB Bluetooth adapter is required.
+- Disconnect the controller from another device if it keeps reconnecting there.
 
-Profiles are saved under `%LOCALAPPDATA%\\WirelessControllerHub\\profiles.json`.
+### 2. Put the controller into pairing mode
 
-**Important current limitation:** the stick math and button mappings are saved and the axis transformation is demonstrated in a simulated preview. They are not yet injected into games or written to controller firmware. The preview is not a live controller signal. Vibration is currently only a saved preference. A separate supported input interception and virtual-controller output layer is required before these settings can affect games. No driver is silently installed.
+- **PS5 DualSense:** hold **Create** and **PS** until the light bar flashes.
+- **PS4 DualShock 4:** hold **Share** and **PS** until the light bar flashes.
+- **Xbox Wireless Controller:** press and hold the controller's **Pair** button until the Xbox light flashes. The exact button location varies by model.
 
-## Device checks
-- Uses Windows Plug-and-Play information to recognize common controller families when Windows exposes a recognizable device name (DualSense, DualShock, Xbox, 8BitDo, Switch Pro and other HID/gamepad devices).
-- Shows the connection bus when Windows exposes it.
-- Opens the Windows Game Controllers panel (`joy.cpl`) for testing.
+### 3. Pair from Wireless Controller Hub
 
-## Compatibility limits
-This app does not guarantee every controller works with every game. It does not currently emulate XInput, remap live controller input, modify firmware, or control adaptive triggers / haptics. Some games need Steam Input or manufacturer software. Controller and Bluetooth adapter must support compatible Bluetooth profiles.
+1. Open the app and choose the **Controller** workspace.
+2. Start the Bluetooth scan and wait for nearby devices to appear.
+3. Select the controller in the nearby-device list.
+4. Choose **Pair selected device**.
+5. Complete any confirmation Windows displays.
+6. Refresh the controller list in the app.
 
-## Build
-Install the .NET 8 SDK and run in PowerShell:
+The app uses Windows Bluetooth discovery and pairing APIs. Windows remains responsible for radio communication, authentication, and confirmation dialogs. The app cannot make a controller discoverable if it is not in pairing mode or add Bluetooth hardware to a PC.
+
+## Troubleshooting
+
+- **Controller does not appear:** confirm Windows Bluetooth is on, the controller light is flashing, and the controller is not already connected to another device. Try scanning again.
+- **Pairing is rejected or times out:** remove an old/stale pairing from Windows Bluetooth settings, restart pairing mode, then try again.
+- **Paired but not listed as a game controller:** refresh the app and open the Windows Game Controllers panel (`joy.cpl`) to check whether Windows exposes it.
+- **Game does not respond:** confirm the game supports that controller type. Some PC games require Steam Input or the controller manufacturer's supported software.
+- **No Bluetooth option on the PC:** check Device Manager and Windows Bluetooth settings; a compatible Bluetooth adapter may be needed.
+
+Controller and adapter behavior varies by model, Windows version, and Bluetooth driver. Pairing successfully does not guarantee every game will support every controller.
+
+## Controller profiles and tuning
+
+The **Personalisieren** area and game profiles provide app-side settings such as:
+
+- Stick sensitivity
+- Stick deadzone
+- Response curve presets
+- Fine aiming / stick-response preference
+- Per-game profile selection and saving
+- Button-mapping preferences
+- Vibration preference
+
+Profiles are stored locally under:
+`%LOCALAPPDATA%\\WirelessControllerHub\\profiles.json`
+
+The app includes a simulated stick preview to demonstrate the selected response curve.
+
+**Important limitation:** these values are currently saved and previewed inside the app. They are not yet applied to live controller input or injected into games. Button mappings and vibration are preferences only; they do not currently remap buttons in games or change controller vibration. The fine-aim setting is not aim assist, does not detect opponents, and does not move the aim automatically. No controller firmware is rewritten.
+
+A future live-input feature would need a supported input/output integration and, depending on its design, explicit driver installation and user consent. This release does not install such a driver.
+
+## Mouse and keyboard profiles
+
+The app can save mouse pointer sensitivity/acceleration preferences and keyboard repeat-rate/repeat-delay preferences under:
+`%LOCALAPPDATA%\\WirelessControllerHub\\input-settings.json`
+
+These are app-side preferences only. They do not change Windows-wide mouse or keyboard settings and are not applied to games.
+
+## Build from source
+
+Install the .NET 8 SDK, then run in PowerShell:
 
 ```powershell
 dotnet publish .\\DualSenseWireless\\DualSenseWireless.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
@@ -61,10 +95,10 @@ dotnet publish .\\DualSenseWireless\\DualSenseWireless.csproj -c Release -r win-
 The executable is written to:
 `DualSenseWireless\\bin\\Release\\net8.0-windows10.0.26100.0\\win-x64\\publish\\DualSenseWireless.exe`
 
-GitHub Actions builds a Windows x64 ZIP artifact on pushes. Open **Actions → Build Windows app → DualSenseWireless-Windows-x64** to download it after a successful workflow run.
+GitHub Actions builds a Windows x64 ZIP artifact on pushes to the repository.
 
-## Starting the PC with a controller
-A Bluetooth controller generally cannot power on a fully shut-down PC. Wake support depends on the motherboard, firmware, adapter and power state. Wake-on-LAN is a separate feature and is not equivalent to Bluetooth controller power-on.
+## Compatibility and disclaimer
 
-## Disclaimer
-Independent community software; not affiliated with or endorsed by Sony Interactive Entertainment, Microsoft, Nintendo, Valve or 8BitDo. Product names are trademarks of their respective owners.
+This project does not guarantee compatibility with every controller, adapter, or game. It does not currently emulate XInput, modify controller firmware, apply live game remapping, or control adaptive triggers/haptics. A Bluetooth controller generally cannot power on a fully shut-down PC; wake support depends on the motherboard, firmware, adapter, and power state.
+
+Independent community software; not affiliated with or endorsed by Sony Interactive Entertainment, Microsoft, Nintendo, Valve, or 8BitDo. Product names are trademarks of their respective owners.
