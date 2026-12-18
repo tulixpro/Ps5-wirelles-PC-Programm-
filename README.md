@@ -1,41 +1,41 @@
-# PS5 DualSense Wireless for Windows
+# Wireless Controller Hub for Windows
 
-A small Windows desktop helper for pairing a PS5 DualSense controller over Bluetooth.
+A Windows desktop companion for pairing and checking a wide range of Bluetooth game controllers.
 
-## Features
-- Opens the Windows Bluetooth settings.
-- Shows pairing instructions for the DualSense.
-- Checks whether Windows currently lists a DualSense / Wireless Controller device.
-- No USB cable is needed after Bluetooth pairing.
+## Supported platform
+- Windows 10 and Windows 11
+- Built-in Bluetooth or a compatible USB Bluetooth adapter
 
-## Requirements
-- Windows 10 or Windows 11
-- Bluetooth built into the PC or a Bluetooth USB adapter
-- PS5 DualSense controller
+## What it does
+- Opens the native Windows Bluetooth settings so users can pair controllers using Windows.
+- Scans Windows Plug-and-Play devices for common game-controller names (including DualSense, DualShock, Xbox, 8BitDo, Switch Pro and other devices exposing recognizable controller/HID names).
+- Shows the connection bus when Windows exposes it.
+- Opens the Windows Game Controllers panel (`joy.cpl`) for testing.
 
-## Pair the controller
-1. Turn Bluetooth on in Windows.
-2. Hold the **PS** button and **Create** button together until the controller light bar flashes.
-3. In Windows Bluetooth settings, choose **Add device → Bluetooth → Wireless Controller**.
-4. When pairing finishes, open the app and click **Status aktualisieren**.
+## Pairing
+1. Turn on Bluetooth in Windows.
+2. Put your controller into its Bluetooth pairing mode. The button combination differs by controller model; consult its manufacturer instructions.
+3. Open Bluetooth settings from this app.
+4. Choose Add device → Bluetooth and select the controller.
+5. Return to this app and choose **Geräte suchen**.
 
-The app uses Windows' own Bluetooth pairing flow. It does not bypass Windows pairing or install custom Bluetooth drivers.
+## Compatibility limits
+This app does not force every controller to work with every game. It uses Windows' built-in Bluetooth pairing and device enumeration; it does not install drivers, emulate XInput, remap controls, or guarantee that a controller exposes a recognizable device name. Some games need Steam Input or the controller manufacturer's software. The controller and Bluetooth adapter must support compatible Bluetooth profiles.
 
-## Build from source
-Install the .NET 8 SDK, then run:
+## Build
+Install the .NET 8 SDK and run in PowerShell:
 
 ```powershell
 dotnet publish .\DualSenseWireless\DualSenseWireless.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
 ```
 
-The executable is created in:
+The executable is written to:
 `DualSenseWireless\bin\Release\net8.0-windows\win-x64\publish\DualSenseWireless.exe`
 
-## Download
-A GitHub Actions workflow builds a Windows x64 executable whenever code is pushed to the default branch. The resulting ZIP is available under the repository's **Actions → Build Windows app → Artifacts** page.
+GitHub Actions also builds a Windows x64 ZIP artifact on pushes. Open **Actions → Build Windows app → DualSenseWireless-Windows-x64** to download it after the workflow completes.
 
-## About starting the PC with the controller
-A normal Bluetooth DualSense connection cannot reliably power on a fully shut-down PC. Wake support depends on the PC, firmware, Bluetooth adapter, and Windows power state. Wake-on-LAN is a separate network feature and is generally intended to wake a supported PC from sleep/hibernate, not to make a Bluetooth controller act as a power button.
+## Starting the PC with a controller
+A Bluetooth controller generally cannot power on a fully shut-down PC. Wake support depends on the motherboard, firmware, adapter and power state. Wake-on-LAN is a separate feature and is not equivalent to Bluetooth controller power-on.
 
 ## Disclaimer
-This is an independent community utility and is not affiliated with or endorsed by Sony Interactive Entertainment. “PlayStation” and “DualSense” are trademarks of their respective owners.
+Independent community software; not affiliated with or endorsed by Sony Interactive Entertainment, Microsoft, Nintendo, Valve or 8BitDo. Product names are trademarks of their respective owners.
