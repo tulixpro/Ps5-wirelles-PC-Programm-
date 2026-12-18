@@ -622,10 +622,10 @@ internal sealed class MainForm : Form
         };
         var brightness = new TrackBar { Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10, Width = 245 };
         var brightnessLabel = SettingLabel("LED-Helligkeit: 80%");
+        var baseBrightness = brightness.Value / 100f;
         brightness.ValueChanged += (_, _) => { brightnessLabel.Text = $"LED-Helligkeit: {brightness.Value}%"; baseBrightness = brightness.Value / 100f; stage.Brightness = baseBrightness; stage.Invalidate(); };
         var effect = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245 };
         effect.Items.AddRange(new object[] { "Dauerlicht", "Atmen (Vorschau)", "Farbwechsel (Vorschau)", "LED aus" }); effect.SelectedIndex = 0;
-        var baseBrightness = brightness.Value / 100f;
         var animationPhase = 0f;
         var ledAnimation = new System.Windows.Forms.Timer { Interval = 60 };
         ledAnimation.Tick += (_, _) =>
